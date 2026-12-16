@@ -32,9 +32,7 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
   <div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <span class="grid h-9 w-9 place-items-center rounded-lg bg-accent text-surface" aria-hidden="true">
-          <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 10h12M4 14h7" /></svg>
-        </span>
+        <img src="/icon.png" alt="" class="h-9 w-9 object-contain" aria-hidden="true" />
         <h1 class="text-lg font-semibold tracking-tight">SlimZip</h1>
       </div>
       <StepHeader :current="step" />
