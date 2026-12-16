@@ -1,0 +1,51 @@
+import type { TreeNode } from './buildTree'
+
+/**
+ * Selection model: a Set of EXCLUDED paths. A node is out of the zip if it,
+ * or any ancestor, is in the set. Skipped folders are always out.
+ */
+export type InclusionState = 'on' | 'off' | 'partial'
+
+export interface IncludedTotals { size: number; files: number; bySize: Map<TreeNode, number> }
+
+export function computeIncluded(root: TreeNode, excluded: ReadonlySet<string>): IncludedTotals {
+  const bySize = new Map<TreeNode, number>()
+  let files = 0
+  const walk = (n: TreeNode): number => {
+    if (n.skipped || excluded.has(n.path)) return 0
+    if (!n.isDir) { files++; bySize.set(n, n.size); return n.size }
+    let sum = 0
+    for (const c of n.children) sum += walk(c)
+    bySize.set(n, sum)
+    return sum
+  }
+  const size = walk(root)
+  return { size, files, bySize }
+}
+
+export function stateOf(n: TreeNode, inheritedOff: boolean, totals: IncludedTotals): InclusionState {
+  if (n.skipped || inheritedOff) return 'off'
+  const inc = totals.bySize.get(n) ?? 0
+  if (inc === n.selectable) return 'on'
+  return inc === 0 ? 'off' : 'partial'
+}
+
+/** Returns a NEW excluded set with `node` included or excluded. */
+export function setIncluded(node: TreeNode, include: boolean, excluded: ReadonlySet<string>): Set<string> {
+  const next = new Set(excluded)
+  if (!include) { next.add(node.path); return next }
+
+  // Re-including: forget any exclusions inside the subtree...
+  const clear = (n: TreeNode) => { next.delete(n.path); n.children.forEach(clear) }
+  clear(node)
+
+  // ...and if an ancestor was excluded, un-exclude it but keep its other children excluded.
+  const chain: [TreeNode, TreeNode][] = []
+  for (let child = node, a = node.parent; a; child = a, a = a.parent) chain.push([a, child])
+  for (const [anc, via] of chain.reverse()) {
+    if (!next.has(anc.path)) continue
+    next.delete(anc.path)
+    for (const sib of anc.children) if (sib !== via && !sib.skipped) next.add(sib.path)
+  }
+  return next
+}

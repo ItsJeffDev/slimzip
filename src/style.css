@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 243 245 249; --surface: 255 255 255; --line: 221 225 236;
+  --ink: 21 24 38; --muted: 91 98 119; --accent: 69 83 232; --warn: 168 98 0;
+}
+.dark {
+  --bg: 18 20 28; --surface: 26 29 40; --line: 44 49 66;
+  --ink: 232 234 242; --muted: 140 147 168; --accent: 124 140 255; --warn: 232 176 74;
+}
+body { font-family: theme('fontFamily.sans'); }
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
