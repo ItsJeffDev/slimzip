@@ -32,7 +32,7 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
   <div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <img src="/icon.png" alt="" class="h-9 w-9 object-contain" aria-hidden="true" />
+        <img src="/icon.png" alt="" class="h-14 w-14 object-contain" aria-hidden="true" />
         <h1 class="text-lg font-semibold tracking-tight">SlimZip</h1>
       </div>
       <StepHeader :current="step" />
