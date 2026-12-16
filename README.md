@@ -2,7 +2,7 @@
 
 Pack a software project into a small, AI-friendly zip. Everything runs in your browser. No file is uploaded anywhere.
 
-**Status: Phase 2 of 6** (scan, tree, smart presets, size meter)
+**Status: Phase 3 of 6** (scan, tree, presets, size meter, zip and download)
 
 ## Run it
 
@@ -30,6 +30,15 @@ npm run build    # type-check + production build
 - **Size meter** with Claude 25 MB, custom MB, or no limit. Green fits, yellow within 15% of the limit, red over. It shows the *estimated zipped* size (text is assumed to compress to about 28%, images and archives to about 100%). The real size is measured in Phase 3.
 - Excluded rows show which rule removed them ("excluded by Vue"). Manual checkbox changes survive toggling a preset.
 
+## Phase 3 additions
+
+- **Create zip** streams every included file into a zip inside a Web Worker (fflate), one file at a time, so memory stays near the size of the output and the UI never freezes. Cancel any time.
+- Text is deflated; images, fonts, PDFs and archives are stored as-is (re-compressing them gains nothing).
+- The original structure is preserved under a wrapper folder named after your project. Files are only read, never modified.
+- A file that cannot be read is skipped and listed on the result screen instead of failing the whole zip.
+- The result screen judges the **real** zip size against your limit (green, yellow or red) and shows original size, percent saved, files in the zip and files left out. "Back to review" discards the zip so you can exclude more.
+- Chromium re-opens files from the chosen folder at zip time; Firefox and Safari keep `File` references captured during the scan.
+
 ## Architecture
 
 ```
@@ -40,8 +49,9 @@ src/
     size/estimate.ts    compressed-size estimator
     limits.ts           limit config and meter state
     scanner/            handleScanner (FS Access API), fileListScanner (fallback)
+    zipper/             zipFiles (streaming, source-agnostic), browser sources
     tree/               buildTree, selection (exclude-set model), flatten (virtual rows), topFiles
-  workers/scan.worker.ts
+  workers/              scan.worker.ts, zip.worker.ts
   services/             browser glue: folderInput, dropReader, scanClient
   stores/project.ts     Pinia store (shallowRef for large structures)
   components/           StepHeader, DropZone, FileTree, SummaryPanel, TopFiles, ...
@@ -54,7 +64,7 @@ Selection is stored as a set of excluded paths. A node is out of the zip if it o
 
 1. Phase 1: scaffold, scan, tree (done)
 2. Phase 2: presets, exclusions, size meter and limit selector (done)
-3. Phase 3: zipping in a worker and download
+3. Phase 3: zipping in a worker and download (done)
 4. Phase 4: secret scanner, PROJECT_MAP.md
 5. Phase 5: auto-fit, image compression, split mode
 6. Phase 6: profiles, report, polish, tests

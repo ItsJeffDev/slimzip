@@ -26,3 +26,6 @@ export function compressionRatio(path: string): number {
 }
 
 export const estimateCompressed = (path: string, size: number): number => Math.ceil(size * compressionRatio(path))
+
+/** Media and archives gain nothing from deflate, so the zipper stores them as-is. */
+export const isIncompressible = (path: string): boolean => INCOMPRESSIBLE.has(extOf(path))

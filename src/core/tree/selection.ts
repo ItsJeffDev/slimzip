@@ -50,3 +50,15 @@ export function setIncluded(node: TreeNode, include: boolean, excluded: Readonly
   }
   return next
 }
+
+/** Paths of every file that will go into the zip, in a stable (sorted) order. */
+export function listIncludedFiles(root: TreeNode, excluded: ReadonlySet<string>): string[] {
+  const out: string[] = []
+  const walk = (n: TreeNode) => {
+    if (n.skipped || excluded.has(n.path)) return
+    if (!n.isDir) out.push(n.path)
+    else n.children.forEach(walk)
+  }
+  walk(root)
+  return out.sort()
+}
