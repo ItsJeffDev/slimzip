@@ -1,4 +1,4 @@
-<script setup lang="ts">
+  <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { formatBytes, formatPercent, meterState, summaryText } from '../core'
 import { useProjectStore, type ZipResult } from '../stores/project'
