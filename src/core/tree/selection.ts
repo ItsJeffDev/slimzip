@@ -6,21 +6,22 @@ import type { TreeNode } from './buildTree'
  */
 export type InclusionState = 'on' | 'off' | 'partial'
 
-export interface IncludedTotals { size: number; files: number; bySize: Map<TreeNode, number> }
+export interface IncludedTotals { size: number; est: number; files: number; bySize: Map<TreeNode, number> }
 
 export function computeIncluded(root: TreeNode, excluded: ReadonlySet<string>): IncludedTotals {
   const bySize = new Map<TreeNode, number>()
   let files = 0
+  let est = 0
   const walk = (n: TreeNode): number => {
     if (n.skipped || excluded.has(n.path)) return 0
-    if (!n.isDir) { files++; bySize.set(n, n.size); return n.size }
+    if (!n.isDir) { files++; est += n.est; bySize.set(n, n.size); return n.size }
     let sum = 0
     for (const c of n.children) sum += walk(c)
     bySize.set(n, sum)
     return sum
   }
   const size = walk(root)
-  return { size, files, bySize }
+  return { size, est, files, bySize }
 }
 
 export function stateOf(n: TreeNode, inheritedOff: boolean, totals: IncludedTotals): InclusionState {

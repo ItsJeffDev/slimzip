@@ -9,6 +9,8 @@ import ScanProgress from './components/ScanProgress.vue'
 import SummaryPanel from './components/SummaryPanel.vue'
 import TopFiles from './components/TopFiles.vue'
 import FileTree from './components/FileTree.vue'
+import SizeMeter from './components/SizeMeter.vue'
+import PresetPanel from './components/PresetPanel.vue'
 
 const store = useProjectStore()
 const step = computed<1 | 2 | 3>(() => (store.status === 'ready' ? 2 : 1))
@@ -34,14 +36,18 @@ const step = computed<1 | 2 | 3>(() => (store.status === 'ready' ? 2 : 1))
     <main class="flex min-h-0 flex-1 flex-col">
       <DropZone v-if="store.status === 'idle'" @source="store.scan" @fail="(m) => (store.error = m)" />
       <ScanProgress v-else-if="store.status === 'scanning'" />
-      <div v-else class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_320px]" style="height: calc(100vh - 150px)">
+      <div v-else class="flex min-h-0 flex-1 flex-col gap-4">
+        <SizeMeter />
+        <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_340px]" style="height: max(440px, calc(100vh - 330px))">
         <FileTree />
         <aside class="flex flex-col gap-4 overflow-auto">
+          <PresetPanel />
           <SummaryPanel />
           <TopFiles />
           <button type="button" disabled class="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-surface opacity-50"
                   title="Zipping arrives in Phase 3">Download zip</button>
         </aside>
+        </div>
       </div>
     </main>
   </div>

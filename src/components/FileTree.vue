@@ -108,6 +108,7 @@ function onKey(e: KeyboardEvent) {
 
           <span class="relative min-w-0 flex-1 truncate" :class="row.node.isDir ? 'font-medium' : ''" :title="row.node.path">
             {{ row.node.name }}<span v-if="row.node.isDir" class="text-muted">/</span>
+            <span v-if="store.reasons.get(row.node.path) && state(index) === 'off'" class="ml-2 rounded bg-line px-1.5 py-0.5 text-[11px] font-normal text-muted">excluded by {{ store.reasons.get(row.node.path) }}</span>
             <span v-if="row.node.skipped" class="ml-2 rounded bg-warn/15 px-1.5 py-0.5 text-[11px] font-normal text-warn">skipped, not opened</span>
           </span>
 

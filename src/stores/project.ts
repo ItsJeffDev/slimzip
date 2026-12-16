@@ -1,8 +1,9 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
-  buildTree, computeIncluded, flattenVisible, setIncluded, stateOf, topFiles,
-  type ScanProgress, type ScanResult, type ScannedFile, type TreeNode,
+  buildGroups, buildTree, computeIncluded, effectiveExcluded, flattenVisible, limitBytes, meterState,
+  setIncluded, stateOf, toggleGroup, topFiles,
+  type LimitConfig, type RuleGroup, type ScanProgress, type ScanResult, type ScannedFile, type TreeNode,
 } from '../core'
 import { scanHandleInWorker } from '../services/scanClient'
 import { friendlyError, type Source } from '../services/folderInput'
@@ -19,12 +20,24 @@ export const useProjectStore = defineStore('project', () => {
   const excluded = shallowRef<ReadonlySet<string>>(new Set())
   const expanded = shallowRef<ReadonlySet<string>>(new Set())
 
+  const groups = shallowRef<RuleGroup[]>([])
+  const limit = ref<LimitConfig>({ mode: 'claude', customMb: 50 })
+
   const query = ref('')
   const sort = ref<'size' | 'name'>('size')
 
   const totals = computed(() => (root.value ? computeIncluded(root.value, excluded.value) : null))
   const rows = computed(() =>
     root.value ? flattenVisible(root.value, { expanded: expanded.value, excluded: excluded.value, query: query.value, sort: sort.value }) : [])
+  const limitSize = computed(() => limitBytes(limit.value))
+  // The meter compares the ESTIMATED zip size (after compression) with the limit.
+  const meter = computed(() => meterState(totals.value?.est ?? 0, limitSize.value))
+  // path -> name of the first active rule group that excludes it (shown as a badge in the tree)
+  const reasons = computed(() => {
+    const m = new Map<string, string>()
+    for (const g of groups.value) if (g.active) g.paths.forEach((p) => m.has(p) || m.set(p, g.name))
+    return m
+  })
   const skippedDirs = computed(() => (root.value ? collectSkipped(root.value) : []))
 
   function collectSkipped(n: TreeNode, out: TreeNode[] = []) {
@@ -36,7 +49,8 @@ export const useProjectStore = defineStore('project', () => {
   function ingest(result: ScanResult) {
     root.value = buildTree(result)
     biggest.value = topFiles(result.files, 10)
-    excluded.value = new Set()
+    groups.value = buildGroups(root.value, result.files.map((f) => f.path))
+    excluded.value = effectiveExcluded(groups.value)   // detected presets are applied automatically
     expanded.value = new Set(root.value.children.filter((c) => c.isDir && !c.skipped).slice(0, 3).map((c) => c.path))
     warnings.value = result.errors.slice(0, 20)
     query.value = ''
@@ -60,7 +74,13 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   function reset() {
-    status.value = 'idle'; root.value = null; biggest.value = []; error.value = null
+    status.value = 'idle'; root.value = null; biggest.value = []; groups.value = []; error.value = null
+  }
+
+  function setGroupActive(id: string, active: boolean) {
+    const r = toggleGroup(groups.value, id, active, excluded.value)
+    groups.value = r.groups
+    excluded.value = r.excluded
   }
 
   function toggleExpanded(path: string) {
@@ -76,7 +96,7 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   return {
-    status, error, progress, warnings, root, biggest, excluded, expanded, query, sort,
-    totals, rows, skippedDirs, scan, reset, toggleExpanded, toggleIncluded,
+    status, error, progress, warnings, root, biggest, excluded, expanded, query, sort, groups, limit,
+    totals, rows, skippedDirs, limitSize, meter, reasons, setGroupActive, scan, reset, toggleExpanded, toggleIncluded,
   }
 })
