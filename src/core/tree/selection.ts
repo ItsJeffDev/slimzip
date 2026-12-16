@@ -62,3 +62,10 @@ export function listIncludedFiles(root: TreeNode, excluded: ReadonlySet<string>)
   walk(root)
   return out.sort()
 }
+
+/** True if the path, or any folder above it, is excluded. */
+export function isPathExcluded(path: string, excluded: ReadonlySet<string>): boolean {
+  if (excluded.has('') || excluded.has(path)) return true
+  for (let i = path.indexOf('/'); i >= 0; i = path.indexOf('/', i + 1)) if (excluded.has(path.slice(0, i))) return true
+  return false
+}

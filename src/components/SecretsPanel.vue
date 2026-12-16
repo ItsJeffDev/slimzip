@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useSecretsStore, type Decision } from '../stores/secrets'
+
+const sec = useSecretsStore()
+const count = computed(() => sec.flagged.length)
+const kept = computed(() => sec.flagged.filter((f) => f.decision === 'keep').length)
+const pct = computed(() => (sec.progress.total ? Math.round((sec.progress.done / sec.progress.total) * 100) : 0))
+
+const labels: Record<Decision, string> = { remove: 'Remove file', redact: 'Redact values', keep: 'Keep as is' }
+const summary = (items: { label: string }[]) => {
+  const names = [...new Set(items.map((i) => i.label))]
+  return names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '')
+}
+const choose = (path: string, e: Event) => sec.setDecision(path, (e.target as HTMLSelectElement).value as Decision)
+</script>
+
+<template>
+  <section class="rounded-lg border p-4" :class="count ? 'border-warn/50 bg-warn/5' : 'border-line bg-surface'" aria-labelledby="sec-h">
+    <h3 id="sec-h" class="flex items-center gap-2 text-sm font-semibold">
+      <svg viewBox="0 0 16 16" class="h-4 w-4" :class="count ? 'text-warn' : 'text-ok'" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M8 1.5 2.5 3.8v4c0 3.2 2.3 5.3 5.5 6.7 3.2-1.4 5.5-3.5 5.5-6.7v-4L8 1.5Z" /><path v-if="!count" d="m5.5 8 1.8 1.8L10.7 6.4" />
+      </svg>
+      Secrets check
+    </h3>
+
+    <p v-if="sec.status === 'scanning'" class="mt-2 text-xs text-muted" role="status">
+      Looking for keys, tokens and passwords… {{ pct }}%
+    </p>
+    <p v-else-if="sec.status === 'failed'" class="mt-2 text-xs text-warn" role="alert">{{ sec.error }}</p>
+    <p v-else-if="!count" class="mt-2 text-xs text-muted">Nothing that looks like a secret in the files going into the zip.</p>
+
+    <template v-if="count">
+      <p class="mt-2 text-xs text-muted">
+        {{ count }} file{{ count > 1 ? 's' : '' }} may contain secrets. Values are masked here and never leave your browser.
+        <span v-if="kept" class="font-medium text-warn"> {{ kept }} will be zipped as is.</span>
+      </p>
+      <div class="mt-2 flex gap-2 text-xs">
+        <button type="button" class="rounded border border-line px-2 py-1 text-muted hover:text-ink" @click="sec.setAll('redact')">Redact all</button>
+        <button type="button" class="rounded border border-line px-2 py-1 text-muted hover:text-ink" @click="sec.setAll('remove')">Remove all</button>
+      </div>
+
+      <ul class="mt-3 max-h-72 space-y-2 overflow-auto pr-1">
+        <li v-for="f in sec.flagged" :key="f.path" class="rounded-md border border-line bg-surface p-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate font-mono text-xs font-medium" :title="f.path">{{ f.path }}</p>
+              <p class="text-xs text-muted">{{ summary(f.items) }}<template v-if="f.kind === 'content'"> · {{ f.items.length }} found</template></p>
+            </div>
+            <select :value="f.decision" :aria-label="`What to do with ${f.path}`" class="shrink-0 rounded border border-line bg-bg px-1.5 py-1 text-xs"
+                    :class="f.decision === 'keep' ? 'text-warn' : ''" @change="choose(f.path, $event)">
+              <option value="remove">{{ labels.remove }}</option>
+              <option v-if="f.redactable" value="redact">{{ labels.redact }}</option>
+              <option value="keep">{{ labels.keep }}</option>
+            </select>
+          </div>
+          <details v-if="f.kind === 'content'" class="mt-1.5">
+            <summary class="cursor-pointer text-xs text-muted hover:text-ink">Where</summary>
+            <ul class="mt-1 space-y-0.5 font-mono text-xs text-muted">
+              <li v-for="(it, i) in f.items.slice(0, 8)" :key="i">line {{ it.line }}: {{ it.label }} <span class="text-ink">{{ it.preview }}</span></li>
+              <li v-if="f.items.length > 8">and {{ f.items.length - 8 }} more</li>
+            </ul>
+          </details>
+        </li>
+      </ul>
+    </template>
+  </section>
+</template>

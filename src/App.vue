@@ -11,6 +11,7 @@ import TopFiles from './components/TopFiles.vue'
 import FileTree from './components/FileTree.vue'
 import SizeMeter from './components/SizeMeter.vue'
 import PresetPanel from './components/PresetPanel.vue'
+import SecretsPanel from './components/SecretsPanel.vue'
 import ZipProgress from './components/ZipProgress.vue'
 import DownloadPanel from './components/DownloadPanel.vue'
 
@@ -47,7 +48,12 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
         <aside class="flex flex-col gap-4 overflow-auto">
           <PresetPanel />
           <SummaryPanel />
+          <SecretsPanel />
           <TopFiles />
+          <label class="flex cursor-pointer items-start gap-2 text-xs text-muted">
+            <input v-model="store.includeMap" type="checkbox" class="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]" />
+            <span>Add <span class="font-mono">PROJECT_MAP.md</span> so the AI knows the structure and what is missing</span>
+          </label>
           <button type="button" class="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
                   :disabled="!store.totals?.files" :title="store.totals?.files ? '' : 'Nothing is selected'" @click="store.createZip()">
             Create zip
