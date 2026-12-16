@@ -32,3 +32,6 @@ export function isScannable(path: string): boolean {
   if (name.endsWith('.min.js') || name.endsWith('.min.css')) return false
   return !BINARY_EXTS.has(extOf(path)) && classifyFile(path) === null
 }
+
+/** Media, archives and other binaries. */
+export const isBinaryPath = (path: string): boolean => BINARY_EXTS.has(extOf(path))

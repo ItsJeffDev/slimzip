@@ -1,17 +1,20 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
-  buildGroups, buildTree, computeIncluded, DEFAULT_IMAGE_SETTINGS, effectiveExcluded, estimateImageBytes, flattenVisible,
-  generateProjectMap, imageNote, isRaster, limitBytes, listIncludedNodes, meterState, MIN_IMAGE_BYTES, planAutoFit, planSplit,
-  readText, redactText, setIncluded, stateOf, summarizeImages, toggleGroup, topFiles,
-  type AutoFitResult, type ImageReplacement, type ImageSettings, type LimitConfig, type RuleGroup, type ScanProgress,
-  type ScanResult, type ScannedFile, type TreeNode, type ZipProgress,
+  buildGroups, buildReport, buildTree, compareToPrevious, computeIncluded, DEFAULT_IMAGE_SETTINGS, effectiveExcluded,
+  estimateImageBytes, estimateTokens, flattenVisible, generateProjectMap, imageNote, isRaster, isTextPath, limitBytes,
+  listIncludedNodes, makeProfile, meterState, MIN_IMAGE_BYTES, planAutoFit, planSplit, readText, recordHistory,
+  redactText, savingsBreakdown, setIncluded, stateOf, summarizeImages, toggleGroup, topFiles, updateCustomGroup,
+  type AutoFitResult, type Comparison, type HistoryEntry, type ImageReplacement, type ImageSettings, type LimitConfig,
+  type Profile, type Report, type RuleGroup, type ScanProgress, type ScanResult, type ScannedFile, type TreeNode, type ZipProgress,
 } from '../core'
 import { scanHandleInWorker } from '../services/scanClient'
 import { startZip } from '../services/zipClient'
 import { startImageJob } from '../services/imagesClient'
 import { toSourceRef } from '../services/sourceRef'
 import { toZipSource } from '../workers/types'
+import { startSingleFile } from '../services/singleFileClient'
+import { safeStorage, saveBlob } from '../services/download'
 import { friendlyError, type Source } from '../services/folderInput'
 import { useSecretsStore } from './secrets'
 
@@ -31,6 +34,7 @@ export interface ZipResult {
   images: number          // images re-encoded or replaced
   imageBytesSaved: number
   part: { index: number; total: number; label: string } | null
+  rawSize: number         // bytes of this zip's files before processing and compression
 }
 
 /** Attempts when splitting: the estimate can be off, so retry with more headroom if a real part is too big. */
@@ -59,8 +63,14 @@ export const useProjectStore = defineStore('project', () => {
   const splitMode = ref(false)
   const imageSettings = ref<ImageSettings>({ ...DEFAULT_IMAGE_SETTINGS })
   const autoFit = shallowRef<AutoFitResult | null>(null)
+  const customRulesText = ref('')
+  const zipReport = shallowRef<Report | null>(null)
+  const zipCompare = shallowRef<Comparison | null>(null)
+  const zipHistory = shallowRef<HistoryEntry[]>([])
+  const exportStatus = ref<'idle' | 'working' | 'done'>('idle')
+  const exportMessage = ref('')
   const groups = shallowRef<RuleGroup[]>([])
-  const limit = ref<LimitConfig>({ mode: 'claude', customMb: 50 })
+  const limit = ref<LimitConfig>({ mode: 'default', customMb: 50 })
 
   const query = ref('')
   const sort = ref<'size' | 'name'>('size')
@@ -76,6 +86,7 @@ export const useProjectStore = defineStore('project', () => {
   const rows = computed(() =>
     root.value ? flattenVisible(root.value, { expanded: expanded.value, excluded: excluded.value, query: query.value, sort: sort.value }) : [])
   const limitSize = computed(() => limitBytes(limit.value))
+  const tokens = computed(() => estimateTokens(totals.value?.textBytes ?? 0))
   // The meter compares the ESTIMATED zip size (after compression) with the limit.
   const meter = computed(() => meterState(totals.value?.est ?? 0, limitSize.value))
   const imageSummary = computed(() => (root.value ? summarizeImages(root.value, excluded.value, imageSettings.value) : null))
@@ -104,6 +115,7 @@ export const useProjectStore = defineStore('project', () => {
     warnings.value = result.errors.slice(0, 20)
     query.value = ''
     autoFit.value = null
+    customRulesText.value = ''
     imageSettings.value = { ...DEFAULT_IMAGE_SETTINGS }
     status.value = 'ready'
     useSecretsStore().begin(result.files.map((f) => f.path))   // flags .env/keys now, scans contents in the background
@@ -194,6 +206,7 @@ export const useProjectStore = defineStore('project', () => {
       const splitting = splitMode.value && lim !== null
       const estOfPath = new Map(nodes.map((n) => [n.path, n.est]))
       for (const rep of images.replacements) estOfPath.set(rep.path, rep.data.length)
+      const rawOf = new Map(nodes.map((n) => [n.path, n.size]))
       const manifests = await readManifests(src, inZip)
       const modified = images.notes
       let results: ZipResult[] = []
@@ -226,16 +239,33 @@ export const useProjectStore = defineStore('project', () => {
             map: extras[0]?.path ?? null, images: reps.length,
             imageBytesSaved: images.saved.filter((x) => partSet.has(x.path)).reduce((s, x) => s + x.bytes, 0),
             part: multi ? { index: i + 1, total: plan.length, label: part.label } : null,
+            rawSize: part.paths.reduce((sum, p) => sum + (rawOf.get(p) ?? 0), 0),
           })
         }
         if (lim === null || results.every((x) => x.size <= lim)) break
       }
+      finishReport(r, results, paths.length)
       zipResults.value = results
       zipStatus.value = 'done'
     } catch (e) {
       zipStatus.value = 'idle'
       if ((e as Error).name !== 'AbortError') error.value = friendlyError(e)
     }
+  }
+
+  /** Before/after numbers for the result screen, plus a comparison with the last zip of this project. */
+  function finishReport(r: TreeNode, results: ZipResult[], filesIn: number) {
+    const finalSize = results.reduce((s, x) => s + x.size, 0)
+    zipReport.value = buildReport({
+      originalSize: r.size, originalApprox: r.approx, finalSize,
+      includedRaw: results.reduce((s, x) => s + x.rawSize, 0), imageSaved: results.reduce((s, x) => s + x.imageBytesSaved, 0),
+      filesIn, filesOut: Math.max(0, r.fileCount - filesIn), categories: savingsBreakdown(r, excluded.value, reasons.value),
+    })
+    const st = safeStorage()
+    if (!st) { zipCompare.value = null; zipHistory.value = []; return }
+    const before = recordHistory(st, r.name, { t: Date.now(), size: finalSize, original: r.size, files: filesIn })
+    zipHistory.value = before
+    zipCompare.value = compareToPrevious(before[before.length - 1], finalSize)
   }
 
   async function optimizeImages(nodes: TreeNode[], src: Source, inZip: ReadonlySet<string>, stage: (t: string, total?: number) => void) {
@@ -288,13 +318,99 @@ export const useProjectStore = defineStore('project', () => {
     return { path, data: new TextEncoder().encode(redactText(path, text).text) }
   }
 
-  function cancelZip() { activeJob?.cancel(); activeJob = null; zipStatus.value = 'idle' }
+  // ---------- custom rules, profiles, .gitignore
+
+  function setCustomRules(patterns: readonly string[]) {
+    const r = root.value
+    if (!r) return
+    const out = updateCustomGroup(groups.value, r, patterns, excluded.value)
+    groups.value = out.groups
+    excluded.value = out.excluded
+    customRulesText.value = patterns.join('\n')
+    useSecretsStore().syncWithSelection()
+  }
+
+  /** Read the project's own .gitignore (root level) as a starting point. */
+  async function readProjectGitignore(): Promise<string | null> {
+    const src = source.value
+    if (!src || !root.value?.children.some((c) => !c.isDir && c.name === '.gitignore')) return null
+    try { return await readText(await toZipSource(toSourceRef(src, ['.gitignore'])).open('.gitignore'), 256 * 1024) } catch { return null }
+  }
+
+  function snapshotProfile(name: string): Profile {
+    const base = effectiveExcluded(groups.value)
+    autoFit.value?.removed.forEach((x) => base.add(x.path))
+    useSecretsStore().removedPaths().forEach((p) => base.add(p))
+    return makeProfile({
+      name, project: root.value?.name ?? '', limit: { ...limit.value },
+      groups: Object.fromEntries(groups.value.filter((g) => g.id !== 'custom').map((g) => [g.id, g.active])),
+      customRules: customRulesText.value.split('\n').map((x) => x.trim()).filter(Boolean),
+      images: { ...imageSettings.value }, includeMap: includeMap.value, splitMode: splitMode.value,
+      excludePaths: [...excluded.value].filter((p) => !base.has(p)).slice(0, 5000),
+      includePaths: [...base].filter((p) => !excluded.value.has(p)).slice(0, 5000),
+    })
+  }
+
+  function applyProfile(p: Profile) {
+    const r = root.value
+    if (!r) return
+    limit.value = { ...p.limit }; imageSettings.value = { ...p.images }
+    includeMap.value = p.includeMap; splitMode.value = p.splitMode
+    const sec = useSecretsStore()
+    const c = updateCustomGroup(groups.value, r, p.customRules, excluded.value)
+    let gs = c.groups, ex = c.excluded
+    for (const [id, on] of Object.entries(p.groups)) {
+      const g = gs.find((x) => x.id === id)
+      if (g && g.active !== on) { const t = toggleGroup(gs, id, on, ex); gs = t.groups; ex = t.excluded }
+    }
+    const known = new Set<string>()
+    const walk = (n: TreeNode) => { for (const k of n.children) { if (k.skipped) continue; known.add(k.path); if (k.isDir) walk(k) } }
+    walk(r)
+    for (const x of p.excludePaths) if (known.has(x)) ex.add(x)
+    // A shared profile must never quietly bring back a file that was removed as a secret.
+    const protectedPaths = new Set(sec.removedPaths())
+    for (const x of p.includePaths) if (known.has(x) && !protectedPaths.has(x)) ex.delete(x)
+    groups.value = gs; excluded.value = ex
+    customRulesText.value = p.customRules.join('\n')
+    autoFit.value = null
+    sec.syncWithSelection()
+  }
+
+  // ---------- single-file export
+
+  /** Merge every text file into one markdown file (with PROJECT_MAP at the top) and download it. */
+  async function exportSingleFile() {
+    const r = root.value, src = source.value
+    if (!r || !src || !totals.value?.files || exportStatus.value === 'working' || zipStatus.value === 'working') return
+    const sec = useSecretsStore()
+    error.value = null; exportStatus.value = 'working'; exportMessage.value = 'Checking for secrets…'
+    try {
+      if (!(await sec.ensureScan())) { error.value = 'The secrets check could not finish, so nothing was exported.'; exportStatus.value = 'idle'; return }
+      const nodes = listIncludedNodes(r, excluded.value)
+      const inZip = new Set(nodes.map((n) => n.path))
+      const textPaths = nodes.filter((n) => isTextPath(n.path)).map((n) => n.path)
+      const redact = sec.redactPaths(inZip), removed = sec.removedPaths()
+      const map = mapFile(r, inZip, await readManifests(src, inZip), redact, removed, [])
+      exportMessage.value = 'Merging files…'
+      const out = await track(startSingleFile({
+        paths: textPaths, source: toSourceRef(src, textPaths), redact, name: r.name, mapText: new TextDecoder().decode(map.data),
+      }, (p) => (exportMessage.value = `Merging files… ${p.done.toLocaleString()} of ${p.total.toLocaleString()}`)))
+      saveBlob(out.blob, `${r.name}-all.md`)
+      exportMessage.value = `Saved ${r.name}-all.md: ${out.included.toLocaleString()} files, about ${out.tokens.toLocaleString()} tokens (estimate).`
+      exportStatus.value = 'done'
+    } catch (e) {
+      exportStatus.value = 'idle'
+      if ((e as Error).name !== 'AbortError') error.value = friendlyError(e)
+    }
+  }
+
+  function cancelZip() { activeJob?.cancel(); activeJob = null; zipStatus.value = 'idle'; if (exportStatus.value === 'working') exportStatus.value = 'idle' }
 
   /** Back to the review screen. The zips are discarded because the selection may change. */
-  function backToReview() { zipStatus.value = 'idle'; zipResults.value = [] }
+  function backToReview() { zipStatus.value = 'idle'; zipResults.value = []; zipReport.value = null }
 
   function reset() {
-    cancelZip(); zipResults.value = []; source.value = null
+    cancelZip(); zipResults.value = []; zipReport.value = null; source.value = null; exportStatus.value = 'idle'
     useSecretsStore().reset()
     status.value = 'idle'; root.value = null; biggest.value = []; groups.value = []; autoFit.value = null; error.value = null
   }
@@ -321,7 +437,8 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     status, error, progress, warnings, root, source, biggest, excluded, expanded, includeMap, splitMode, imageSettings, autoFit,
-    query, sort, groups, limit, totals, rows, skippedDirs, limitSize, meter, reasons, imageSummary,
+    query, sort, groups, limit, totals, tokens, customRulesText, zipReport, zipCompare, zipHistory, exportStatus, exportMessage,
+    setCustomRules, readProjectGitignore, snapshotProfile, applyProfile, exportSingleFile, rows, skippedDirs, limitSize, meter, reasons, imageSummary,
     setGroupActive, runAutoFit, undoAutoFit,
     zipStatus, zipStage, zipProgress, zipResults, createZip, cancelZip, backToReview, scan, reset, toggleExpanded, toggleIncluded,
   }
