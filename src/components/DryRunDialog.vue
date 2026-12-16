@@ -18,7 +18,6 @@ const parts = ref<SplitPart[]>([])
 const part = ref(0)
 const filter = ref('')
 const scrollTop = ref(0)
-const box = ref<HTMLElement | null>(null)
 const closeBtn = ref<HTMLButtonElement | null>(null)
 const dialog = ref<HTMLElement | null>(null)
 
@@ -110,7 +109,7 @@ async function copyList() { try { await navigator.clipboard.writeText(visibleNod
           <button type="button" class="rounded-md border border-line px-3 py-1.5 text-xs text-muted hover:text-ink" @click="copyList">Copy list</button>
         </div>
 
-        <div ref="box" class="min-h-[200px] flex-1 overflow-auto" tabindex="0" role="list" aria-label="Files that will be included"
+        <div class="min-h-[200px] flex-1 overflow-auto" tabindex="0" role="list" aria-label="Files that will be included"
              @scroll.passive="scrollTop = ($event.target as HTMLElement).scrollTop">
           <p v-if="!visibleNodes.length" class="p-6 text-center text-sm text-muted">No files match.</p>
           <div v-else class="relative" :style="{ height: visibleNodes.length * ROW + 'px' }">
