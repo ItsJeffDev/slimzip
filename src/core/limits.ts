@@ -1,13 +1,13 @@
 export const MB = 1024 * 1024
-export const CLAUDE_LIMIT = 25 * MB
+export const DEFAULT_LIMIT = 25 * MB
 
-export type LimitMode = 'claude' | 'custom' | 'none'
+export type LimitMode = 'default' | 'custom' | 'none'
 export interface LimitConfig { mode: LimitMode; customMb: number }
 
 /** Limit in bytes, or null for "no limit". */
 export function limitBytes(c: LimitConfig): number | null {
   if (c.mode === 'none') return null
-  if (c.mode === 'claude') return CLAUDE_LIMIT
+  if (c.mode === 'default') return DEFAULT_LIMIT
   return Math.max(0.1, c.customMb || 0) * MB
 }
 

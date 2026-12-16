@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useSecretsStore, type Decision } from '../stores/secrets'
+import Skeleton from './Skeleton.vue'
 
 const sec = useSecretsStore()
 const count = computed(() => sec.flagged.length)
@@ -24,9 +25,10 @@ const choose = (path: string, e: Event) => sec.setDecision(path, (e.target as HT
       Secrets check
     </h3>
 
-    <p v-if="sec.status === 'scanning'" class="mt-2 text-xs text-muted" role="status">
-      Looking for keys, tokens and passwords… {{ pct }}%
-    </p>
+    <div v-if="sec.status === 'scanning'" class="mt-2" role="status" aria-live="polite">
+      <p class="text-xs text-muted">Looking for keys, tokens and passwords… {{ pct }}%</p>
+      <div class="mt-2 space-y-1.5" aria-hidden="true"><Skeleton class="h-3 w-4/5" /><Skeleton class="h-3 w-3/5" /><Skeleton class="h-3 w-2/3" /></div>
+    </div>
     <p v-else-if="sec.status === 'failed'" class="mt-2 text-xs text-warn" role="alert">{{ sec.error }}</p>
     <p v-else-if="!count" class="mt-2 text-xs text-muted">Nothing that looks like a secret in the files going into the zip.</p>
 

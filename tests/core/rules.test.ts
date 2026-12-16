@@ -98,7 +98,7 @@ describe('size calculator and meter', () => {
     expect(estimateCompressed('a.bin', 1000)).toBe(700)
   })
   it('maps usage to green / yellow / red', () => {
-    const lim = limitBytes({ mode: 'claude', customMb: 0 })!
+    const lim = limitBytes({ mode: 'default', customMb: 0 })!
     expect(lim).toBe(25 * MB)
     expect(meterState(10 * MB, lim).state).toBe('fits')
     expect(meterState(22 * MB, lim).state).toBe('close')
