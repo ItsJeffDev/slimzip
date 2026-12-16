@@ -11,6 +11,8 @@ import TopFiles from './components/TopFiles.vue'
 import FileTree from './components/FileTree.vue'
 import SizeMeter from './components/SizeMeter.vue'
 import PresetPanel from './components/PresetPanel.vue'
+import ImagePanel from './components/ImagePanel.vue'
+import AutoFitPanel from './components/AutoFitPanel.vue'
 import SecretsPanel from './components/SecretsPanel.vue'
 import ZipProgress from './components/ZipProgress.vue'
 import DownloadPanel from './components/DownloadPanel.vue'
@@ -47,9 +49,15 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
         <FileTree />
         <aside class="flex flex-col gap-4 overflow-auto">
           <PresetPanel />
-          <SummaryPanel />
+          <ImagePanel />
+          <AutoFitPanel />
           <SecretsPanel />
+          <SummaryPanel />
           <TopFiles />
+          <label class="flex items-start gap-2 text-xs text-muted" :class="store.limitSize === null ? 'opacity-50' : 'cursor-pointer'">
+            <input v-model="store.splitMode" type="checkbox" :disabled="store.limitSize === null" class="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]" />
+            <span>Split into parts if it does not fit, each under the limit</span>
+          </label>
           <label class="flex cursor-pointer items-start gap-2 text-xs text-muted">
             <input v-model="store.includeMap" type="checkbox" class="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]" />
             <span>Add <span class="font-mono">PROJECT_MAP.md</span> so the AI knows the structure and what is missing</span>

@@ -1,4 +1,4 @@
-import { redactingSource, zipFiles, type ZipProgress } from '../core'
+import { redactingSource, replacementSource, zipFiles, type ImageReplacement, type ZipProgress } from '../core'
 import { toZipSource, type SourceRef } from './types'
 
 export type ZipJob = {
@@ -7,17 +7,21 @@ export type ZipJob = {
   source: SourceRef
   /** files whose secret values must be replaced before they enter the zip */
   redact: string[]
+  /** re-encoded images served instead of the originals */
+  replacements: ImageReplacement[]
   /** generated files such as PROJECT_MAP.md */
   extras: { path: string; data: Uint8Array }[]
 }
 
 // Zips off the main thread. Progress is throttled so messaging never becomes the bottleneck.
 self.onmessage = async (e: MessageEvent<ZipJob>) => {
-  const { paths, prefix, source, redact, extras } = e.data
+  const { paths, prefix, source, redact, extras, replacements } = e.data
   let last = 0
   try {
-    const base = toZipSource(source)
-    const out = await zipFiles(paths, redact.length ? redactingSource(base, new Set(redact)) : base, {
+    let src = toZipSource(source)
+    if (replacements.length) src = replacementSource(src, new Map(replacements.map((r) => [r.path, r])))
+    if (redact.length) src = redactingSource(src, new Set(redact))
+    const out = await zipFiles(paths, src, {
       prefix,
       extras,
       onProgress: (p: ZipProgress) => {
