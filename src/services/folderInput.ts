@@ -1,9 +1,9 @@
-import { scanFileList, type ScanResult } from '../core'
+import { isSkippedDir, scanFileList, type ScanResult } from '../core'
 import { scanEntry } from './dropReader'
 
 export type Source =
   | { type: 'handle'; handle: FileSystemDirectoryHandle }   // Chromium: scanned in a worker
-  | { type: 'result'; result: ScanResult }                  // Firefox/Safari: already scanned
+  | { type: 'result'; result: ScanResult; files: Map<string, File> }  // Firefox/Safari: already scanned, File refs kept
 
 export const hasDirectoryPicker = () => 'showDirectoryPicker' in window
 
@@ -22,7 +22,12 @@ export async function pickFolder(): Promise<Source | null> {
 /** <input webkitdirectory> fallback. */
 export function readInputFiles(files: FileList): Source {
   const entries = Array.from(files, (f) => ({ path: f.webkitRelativePath || f.name, size: f.size }))
-  return { type: 'result', result: scanFileList(entries) }
+  const refs = new Map<string, File>()
+  for (const f of files) {
+    const rel = (f.webkitRelativePath || f.name).split('/').slice(1)
+    if (rel.length && !rel.slice(0, -1).some(isSkippedDir)) refs.set(rel.join('/'), f)
+  }
+  return { type: 'result', result: scanFileList(entries), files: refs }
 }
 
 /**
@@ -41,7 +46,8 @@ export async function readDrop(dt: DataTransfer): Promise<Source | null> {
     const h = await handleP
     if (h?.kind === 'directory') return { type: 'handle', handle: h as FileSystemDirectoryHandle }
   } else if (entry?.isDirectory) {
-    return { type: 'result', result: await scanEntry(entry as FileSystemDirectoryEntry) }
+    const r = await scanEntry(entry as FileSystemDirectoryEntry)
+    return { type: 'result', result: r.result, files: r.files }
   }
   throw new Error('Drop a folder, not a single file.')
 }

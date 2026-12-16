@@ -32,8 +32,9 @@ async function probe(root: FileSystemDirectoryEntry, path: string): Promise<Skip
 }
 
 /** Fallback for dropped folders in browsers without getAsFileSystemHandle (Firefox, Safari). */
-export async function scanEntry(root: FileSystemDirectoryEntry): Promise<ScanResult> {
+export async function scanEntry(root: FileSystemDirectoryEntry): Promise<{ result: ScanResult; files: Map<string, File> }> {
   const files: ScannedFile[] = [], skipped: SkippedDir[] = [], errors: string[] = []
+  const refs = new Map<string, File>()   // kept so the zipper can read them later
   const stack: { dir: FileSystemDirectoryEntry; path: string }[] = [{ dir: root, path: '' }]
   while (stack.length) {
     const { dir, path } = stack.pop()!
@@ -45,10 +46,10 @@ export async function scanEntry(root: FileSystemDirectoryEntry): Promise<ScanRes
         if (isSkippedDir(k.name)) skipped.push(await probe(k as FileSystemDirectoryEntry, p))
         else stack.push({ dir: k as FileSystemDirectoryEntry, path: p })
       } else {
-        try { files.push({ path: p, size: (await fileOf(k as FileSystemFileEntry)).size }) }
+        try { const f = await fileOf(k as FileSystemFileEntry); files.push({ path: p, size: f.size }); refs.set(p, f) }
         catch (e) { errors.push(`Could not read "${p}": ${(e as Error).message}`) }
       }
     }
   }
-  return { rootName: root.name, files, skipped, errors }
+  return { result: { rootName: root.name, files, skipped, errors }, files: refs }
 }

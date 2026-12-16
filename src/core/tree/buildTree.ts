@@ -1,4 +1,5 @@
 import type { ScanResult } from '../types'
+import { estimateCompressed } from '../size/estimate'
 
 export interface TreeNode {
   path: string          // relative to root, '' for the root itself
@@ -6,6 +7,7 @@ export interface TreeNode {
   isDir: boolean
   size: number          // total bytes, INCLUDING skipped folders (shows what eats the space)
   selectable: number    // bytes that can actually go in the zip (excludes skipped folders)
+  est: number           // estimated bytes inside the zip (compressible text counts less)
   fileCount: number
   children: TreeNode[]  // sorted by size, biggest first
   parent: TreeNode | null
@@ -14,7 +16,7 @@ export interface TreeNode {
 }
 
 const make = (name: string, path: string, isDir: boolean, parent: TreeNode | null): TreeNode => ({
-  name, path, isDir, parent, size: 0, selectable: 0, fileCount: 0, children: [], skipped: false, approx: false,
+  name, path, isDir, parent, size: 0, selectable: 0, est: 0, fileCount: 0, children: [], skipped: false, approx: false,
 })
 
 const split = (p: string): [string, string] => {
@@ -43,6 +45,7 @@ export function buildTree(result: ScanResult): TreeNode {
     const parent = ensureDir(dir)
     const n = make(name, f.path, false, parent)
     n.size = n.selectable = f.size
+    n.est = estimateCompressed(f.path, f.size)
     n.fileCount = 1
     parent.children.push(n)
   }
@@ -61,7 +64,7 @@ export function buildTree(result: ScanResult): TreeNode {
     if (!n.isDir || n.skipped) return
     for (const c of n.children) {
       aggregate(c)
-      n.size += c.size; n.selectable += c.selectable; n.fileCount += c.fileCount
+      n.size += c.size; n.selectable += c.selectable; n.est += c.est; n.fileCount += c.fileCount
       if (c.approx) n.approx = true
     }
     n.children.sort((a, b) => b.size - a.size)
