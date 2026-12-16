@@ -2,7 +2,7 @@
 
 Pack a software project into a small, AI-friendly zip. Everything runs in your browser. No file is uploaded anywhere.
 
-**Status: Phase 1 of 6** (scaffold, folder scan, file tree)
+**Status: Phase 2 of 6** (scan, tree, smart presets, size meter)
 
 ## Run it
 
@@ -22,13 +22,23 @@ npm run build    # type-check + production build
 - Top 10 biggest files, live "goes into the zip" total, dark and light theme.
 - Friendly errors for permission denied, empty folders and unreadable files.
 
+## Phase 2 additions
+
+- **Smart presets** for Vue, React, Next.js, Nuxt, Angular, Laravel, Django/Python, Flutter, Node/Express, Android, iOS, .NET, Go and Rust. Detection looks at file and folder names only (never contents) and applies matching presets automatically. Any other preset can be switched on by hand.
+- **Always-on groups**: "Clutter" (.DS_Store, *.log, .idea, .vscode, coverage) and "Lock files" (optional toggle, on by default). Source files, package.json and config files are never matched by any rule.
+- **Rule syntax** (gitignore-style): `dist/` any folder at any depth, `/dist/` root only, `a/b/` anchored, `*.log`, `**`, `?`. The same engine will read `.gitignore` in Phase 6.
+- **Size meter** with Claude 25 MB, custom MB, or no limit. Green fits, yellow within 15% of the limit, red over. It shows the *estimated zipped* size (text is assumed to compress to about 28%, images and archives to about 100%). The real size is measured in Phase 3.
+- Excluded rows show which rule removed them ("excluded by Vue"). Manual checkbox changes survive toggling a preset.
+
 ## Architecture
 
 ```
 src/
   core/                 framework-free, reusable by a future CLI (npx slimzip)
     types.ts  format.ts
-    rules/skipDirs.ts   folders never scanned
+    rules/              skipDirs, matcher, presets, detect, groups
+    size/estimate.ts    compressed-size estimator
+    limits.ts           limit config and meter state
     scanner/            handleScanner (FS Access API), fileListScanner (fallback)
     tree/               buildTree, selection (exclude-set model), flatten (virtual rows), topFiles
   workers/scan.worker.ts
@@ -43,7 +53,7 @@ Selection is stored as a set of excluded paths. A node is out of the zip if it o
 ## Roadmap
 
 1. Phase 1: scaffold, scan, tree (done)
-2. Phase 2: presets, exclusions, size meter and limit selector
+2. Phase 2: presets, exclusions, size meter and limit selector (done)
 3. Phase 3: zipping in a worker and download
 4. Phase 4: secret scanner, PROJECT_MAP.md
 5. Phase 5: auto-fit, image compression, split mode
