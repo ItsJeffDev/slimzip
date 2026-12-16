@@ -1,0 +1,4 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+# Security headers come from public/_headers (Netlify and Cloudflare Pages both read it).

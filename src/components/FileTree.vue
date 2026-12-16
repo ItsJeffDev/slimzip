@@ -8,17 +8,23 @@ const OVERSCAN = 8
 const store = useProjectStore()
 
 const scroller = ref<HTMLElement | null>(null)
+const search = ref<HTMLInputElement | null>(null)
+const focusSearch = (e: KeyboardEvent) => {
+  const t = e.target as HTMLElement
+  if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) { e.preventDefault(); search.value?.focus() }
+}
 const scrollTop = ref(0)
 const viewport = ref(600)
 const active = ref(0)
 let ro: ResizeObserver | undefined
 
 onMounted(() => {
+  document.addEventListener('keydown', focusSearch)
   if (!scroller.value) return
   ro = new ResizeObserver(([e]) => (viewport.value = e.contentRect.height))
   ro.observe(scroller.value)
 })
-onBeforeUnmount(() => ro?.disconnect())
+onBeforeUnmount(() => { ro?.disconnect(); document.removeEventListener('keydown', focusSearch) })
 watch(() => store.rows.length, (n) => { if (active.value >= n) active.value = Math.max(0, n - 1) })
 
 // Only the rows in view are rendered, so 100k+ files stay smooth.
@@ -70,7 +76,7 @@ function onKey(e: KeyboardEvent) {
 <template>
   <section class="flex min-h-0 flex-1 flex-col rounded-lg border border-line bg-surface" aria-label="Project files">
     <div class="flex flex-wrap items-center gap-2 border-b border-line p-2.5">
-      <input v-model="store.query" type="search" placeholder="Search files and folders"
+      <input ref="search" v-model="store.query" type="search" placeholder="Search files and folders  ( / )"
              aria-label="Search files and folders"
              class="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-1.5 text-sm placeholder:text-muted" />
       <div class="flex rounded-md border border-line p-0.5 text-xs" role="group" aria-label="Sort by">
@@ -80,7 +86,7 @@ function onKey(e: KeyboardEvent) {
       </div>
     </div>
 
-    <div ref="scroller" class="relative min-h-0 flex-1 overflow-auto" style="min-height: 320px" tabindex="0" role="tree"
+    <div ref="scroller" class="relative min-h-0 flex-1 overflow-auto" style="min-height: 360px" tabindex="0" role="tree"
          aria-label="File tree. Arrow keys move, space includes or excludes." :aria-activedescendant="`row-${active}`"
          @scroll.passive="scrollTop = ($event.target as HTMLElement).scrollTop" @keydown="onKey">
       <p v-if="!store.rows.length" class="p-6 text-center text-sm text-muted">No files match "{{ store.query }}".</p>

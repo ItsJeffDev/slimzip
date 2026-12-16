@@ -8,7 +8,7 @@ export interface RuleGroup {
   id: string
   name: string
   description: string
-  kind: 'preset' | 'junk' | 'locks'
+  kind: 'preset' | 'junk' | 'locks' | 'custom'
   detected: boolean
   active: boolean
   patterns: string[]
@@ -54,4 +54,27 @@ export function toggleGroup(groups: readonly RuleGroup[], id: string, active: bo
     target.paths.forEach((p) => { if (!stillClaimed.has(p)) out.delete(p) })
   }
   return { groups: next, excluded: out }
+}
+
+/**
+ * Replace the "Custom rules" group (patterns typed by the user or imported from .gitignore / a profile).
+ * Paths of the old group are released unless another active group still claims them.
+ */
+export function updateCustomGroup(groups: readonly RuleGroup[], root: TreeNode, patterns: readonly string[], excluded: ReadonlySet<string>) {
+  const old = groups.find((g) => g.id === 'custom')
+  const rest = groups.filter((g) => g.id !== 'custom')
+  const out = new Set(excluded)
+  if (old) {
+    const claimed = new Set<string>()
+    for (const g of rest) if (g.active) g.paths.forEach((p) => claimed.add(p))
+    old.paths.forEach((p) => { if (!claimed.has(p)) out.delete(p) })
+  }
+  const clean = patterns.map((p) => p.trim()).filter(Boolean)
+  if (!clean.length) return { groups: rest, excluded: out }
+  const group: RuleGroup = {
+    id: 'custom', name: 'Custom rules', kind: 'custom', detected: true, active: true, patterns: clean,
+    description: `${clean.length} pattern${clean.length > 1 ? 's' : ''} you added`, ...applyRules(root, clean),
+  }
+  group.paths.forEach((p) => out.add(p))
+  return { groups: [...rest, group], excluded: out }
 }

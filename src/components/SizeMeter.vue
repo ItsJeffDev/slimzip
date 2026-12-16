@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatBytes, formatPercent, type LimitMode } from '../core'
+import { contextLevel, CONTEXT_WINDOW, formatBytes, formatPercent, formatTokens, type LimitMode } from '../core'
 import { useProjectStore } from '../stores/project'
 
 const store = useProjectStore()
@@ -18,10 +18,15 @@ const message = computed(() => {
     default: return `Too big by ${formatBytes(-m.value.remaining)}. Exclude more files or folders.`
   }
 })
+const level = computed(() => contextLevel(store.tokens))
+const saved = computed(() => {
+  const o = store.root?.size ?? 0
+  return o ? Math.max(0, Math.round((1 - est.value / o) * 100)) : 0
+})
 const fill = computed(() => (store.limitSize ? Math.min(100, m.value.ratio * 100) : 100))
 
 const modes: { id: LimitMode; label: string }[] = [
-  { id: 'claude', label: 'Claude 25 MB' }, { id: 'custom', label: 'Custom' }, { id: 'none', label: 'No limit' },
+  { id: 'default', label: '25 MB' }, { id: 'custom', label: 'Custom' }, { id: 'none', label: 'No limit' },
 ]
 </script>
 
@@ -61,5 +66,18 @@ const modes: { id: LimitMode; label: string }[] = [
         {{ formatBytes(store.totals?.size ?? 0) }} before compression. Estimate; the real size is measured when zipping.
       </span>
     </p>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-3 text-xs text-muted">
+      <p>
+        Was <span class="font-mono text-ink">{{ store.root?.approx ? '≥ ' : '' }}{{ formatBytes(store.root?.size ?? 0) }}</span>,
+        now about <span class="font-mono text-ink">{{ formatBytes(est) }}</span>
+        <span v-if="saved" class="ml-1 rounded bg-ok/15 px-1.5 py-0.5 font-medium text-ok">−{{ saved }}%</span>
+      </p>
+      <p :class="level === 'over' ? 'text-bad' : level === 'close' ? 'text-warn' : ''" :title="`Estimate: about 3.6 bytes of code per token. Compared with a typical ${formatTokens(CONTEXT_WINDOW)}-token context window.`">
+        ≈ <span class="font-mono text-ink">{{ formatTokens(store.tokens) }}</span> tokens (estimate)
+        <template v-if="level === 'over'"> · likely too large for one chat context window</template>
+        <template v-else-if="level === 'close'"> · close to a typical context window</template>
+      </p>
+    </div>
   </section>
 </template>
