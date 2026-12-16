@@ -2,7 +2,7 @@
 
 Pack a software project into a small, AI-friendly zip. Everything runs in your browser. No file is uploaded anywhere.
 
-**Status: Phase 4 of 6** (scan, tree, presets, size meter, zip, secrets scanner, PROJECT_MAP.md)
+**Status: Phase 5 of 6** (scan, tree, presets, meter, zip, secrets, PROJECT_MAP.md, auto-fit, images, split mode)
 
 ## Run it
 
@@ -47,6 +47,13 @@ npm run build    # type-check + production build
 - Re-including a folder triggers a scan of the newly included files, and the zip waits for the scan to finish, so unchecked files cannot slip in.
 - **PROJECT_MAP.md** is added to the zip (toggle on the review screen): overview, tech stack, notable libraries, package.json / composer.json scripts and dependencies, entry points, a depth-limited structure of what is in the zip, a table of everything left out and why, and a list of redacted or removed files. The map is itself passed through redaction. If the project already has a `PROJECT_MAP.md`, the generated one is named `PROJECT_MAP.slimzip.md`.
 
+## Phase 5 additions
+
+- **Auto-fit** removes the lowest-value files until the *estimated* zip fits (target: 95% of the limit). Order: video/audio, binaries, archives, logs, source maps and minified files, then images, fonts, PDFs, datasets and test fixtures, then tests and docs. Inside a tier the biggest files go first, so the fewest files are removed. Source code, manifests, config files and READMEs are never touched; if that is not enough, it says so. Everything removed is listed by reason, shows up in PROJECT_MAP.md, and **Undo** restores it.
+- **Images** (per project): Keep, Compress, Downscale or Placeholder. Compress and Downscale re-encode through the canvas (OffscreenCanvas in a worker) to WebP or JPEG with a quality slider; Downscale also caps the longest side. Re-encoded files get a new extension, and a file is never replaced by a bigger one. Placeholder swaps each image for a tiny same-named tile. Original names and dimensions are recorded in PROJECT_MAP.md. Images under 20 KB and non-raster files (SVG, GIF, ICO) are left alone. Browsers that cannot encode WebP fall back to JPEG.
+- **Split mode** produces Part 1, Part 2... each under the limit. Folders are grouped into logical areas (Config, Frontend, Backend, Mobile, Tests, Docs, Assets, Source) so related code stays together, and config and manifests always land in Part 1. Oversized folders are broken into sub-folders, then single files. Every part carries its own PROJECT_MAP.md with a table of all parts. Because sizes are estimated, each real part is measured, and if one is over the limit the split is retried with more headroom (up to 3 attempts).
+- The meter now reflects the chosen image mode, and the secrets scan, redaction and image processing all run before any part is built.
+
 ## Architecture
 
 ```
@@ -58,10 +65,13 @@ src/
     limits.ts           limit config and meter state
     scanner/            handleScanner (FS Access API), fileListScanner (fallback)
     secrets/            detectors, entropy, file rules, scan + redact, redactingSource
+    autofit.ts          value tiers and the auto-fit planner
+    split.ts            domain grouping and bin-packing into parts
+    images/plan.ts      image modes, size estimates, replacement source
     projectMap.ts       PROJECT_MAP.md generator
     zipper/             zipFiles (streaming, source-agnostic), browser sources
     tree/               buildTree, selection (exclude-set model), flatten (virtual rows), topFiles
-  workers/              scan, zip and secrets workers
+  workers/              scan, zip, secrets and images workers
   services/             browser glue: folderInput, dropReader, scanClient
   stores/project.ts     Pinia store (shallowRef for large structures)
   components/           StepHeader, DropZone, FileTree, SummaryPanel, TopFiles, ...
@@ -76,7 +86,7 @@ Selection is stored as a set of excluded paths. A node is out of the zip if it o
 2. Phase 2: presets, exclusions, size meter and limit selector (done)
 3. Phase 3: zipping in a worker and download (done)
 4. Phase 4: secret scanner, PROJECT_MAP.md (done)
-5. Phase 5: auto-fit, image compression, split mode
+5. Phase 5: auto-fit, image compression, split mode (done)
 6. Phase 6: profiles, report, polish, tests
 7. Later: CLI (`npx slimzip`), VS Code extension, GitHub Action
 
