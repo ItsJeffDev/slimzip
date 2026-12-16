@@ -1,12 +1,26 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
-  buildGroups, buildTree, computeIncluded, effectiveExcluded, flattenVisible, limitBytes, meterState,
+  buildGroups, buildTree, computeIncluded, effectiveExcluded, flattenVisible, limitBytes, listIncludedFiles, meterState,
   setIncluded, stateOf, toggleGroup, topFiles,
-  type LimitConfig, type RuleGroup, type ScanProgress, type ScanResult, type ScannedFile, type TreeNode,
+  type LimitConfig, type RuleGroup, type ScanProgress, type ZipProgress, type ScanResult, type ScannedFile, type TreeNode,
 } from '../core'
 import { scanHandleInWorker } from '../services/scanClient'
+import { startZip } from '../services/zipClient'
 import { friendlyError, type Source } from '../services/folderInput'
+
+export interface ZipResult {
+  blob: Blob
+  name: string
+  size: number            // REAL zip size in bytes
+  added: number
+  failed: { path: string; reason: string }[]
+  originalSize: number    // whole project on disk (lower bound when approx)
+  originalApprox: boolean
+  rawSize: number         // bytes of the included files before compression
+  filesRemoved: number
+  ms: number
+}
 
 export const useProjectStore = defineStore('project', () => {
   const status = ref<'idle' | 'scanning' | 'ready'>('idle')
@@ -19,6 +33,12 @@ export const useProjectStore = defineStore('project', () => {
   const biggest = shallowRef<ScannedFile[]>([])
   const excluded = shallowRef<ReadonlySet<string>>(new Set())
   const expanded = shallowRef<ReadonlySet<string>>(new Set())
+
+  const source = shallowRef<Source | null>(null)
+  const zipStatus = ref<'idle' | 'working' | 'done'>('idle')
+  const zipProgress = ref<ZipProgress>({ done: 0, total: 0, bytes: 0, current: '' })
+  const zipResult = shallowRef<ZipResult | null>(null)
+  let activeZip: { cancel: () => void } | null = null
 
   const groups = shallowRef<RuleGroup[]>([])
   const limit = ref<LimitConfig>({ mode: 'claude', customMb: 50 })
@@ -57,14 +77,16 @@ export const useProjectStore = defineStore('project', () => {
     status.value = 'ready'
   }
 
-  async function scan(source: Source) {
+  async function scan(src: Source) {
+    source.value = src
+    zipStatus.value = 'idle'; zipResult.value = null
     error.value = null
     status.value = 'scanning'
     progress.value = { files: 0, bytes: 0, current: '' }
     try {
-      const result = source.type === 'handle'
-        ? await scanHandleInWorker(source.handle, (p) => (progress.value = p))
-        : source.result
+      const result = src.type === 'handle'
+        ? await scanHandleInWorker(src.handle, (p) => (progress.value = p))
+        : src.result
       if (!result.files.length && !result.skipped.length) throw new Error('That folder is empty.')
       ingest(result)
     } catch (e) {
@@ -73,7 +95,43 @@ export const useProjectStore = defineStore('project', () => {
     }
   }
 
+  async function createZip() {
+    const r = root.value, src = source.value, t = totals.value
+    if (!r || !src || !t || !t.files) return
+    error.value = null
+    const paths = listIncludedFiles(r, excluded.value)
+    zipStatus.value = 'working'
+    zipProgress.value = { done: 0, total: paths.length, bytes: 0, current: '' }
+    const t0 = performance.now()
+    const job = {
+      paths, prefix: `${r.name}/`,
+      source: src.type === 'handle'
+        ? { kind: 'handle' as const, handle: src.handle }
+        : { kind: 'files' as const, files: new Map(paths.flatMap((p) => (src.files.has(p) ? [[p, src.files.get(p)!] as [string, File]] : []))) },
+    }
+    const run = startZip(job, (p) => (zipProgress.value = p))
+    activeZip = run
+    try {
+      const out = await run.promise
+      zipResult.value = {
+        blob: out.blob, name: `${r.name}-slim.zip`, size: out.blob.size, added: out.added, failed: out.failed,
+        originalSize: r.size, originalApprox: r.approx, rawSize: t.size, filesRemoved: Math.max(0, r.fileCount - out.added),
+        ms: Math.round(performance.now() - t0),
+      }
+      zipStatus.value = 'done'
+    } catch (e) {
+      zipStatus.value = 'idle'
+      if ((e as Error).name !== 'AbortError') error.value = friendlyError(e)
+    } finally { activeZip = null }
+  }
+
+  function cancelZip() { activeZip?.cancel(); activeZip = null; zipStatus.value = 'idle' }
+
+  /** Back to the review screen. The zip is discarded because the selection may change. */
+  function backToReview() { zipStatus.value = 'idle'; zipResult.value = null }
+
   function reset() {
+    cancelZip(); zipResult.value = null; source.value = null
     status.value = 'idle'; root.value = null; biggest.value = []; groups.value = []; error.value = null
   }
 
@@ -97,6 +155,7 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     status, error, progress, warnings, root, biggest, excluded, expanded, query, sort, groups, limit,
-    totals, rows, skippedDirs, limitSize, meter, reasons, setGroupActive, scan, reset, toggleExpanded, toggleIncluded,
+    totals, rows, skippedDirs, limitSize, meter, reasons, setGroupActive,
+    zipStatus, zipProgress, zipResult, createZip, cancelZip, backToReview, scan, reset, toggleExpanded, toggleIncluded,
   }
 })
