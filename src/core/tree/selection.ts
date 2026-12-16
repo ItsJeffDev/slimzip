@@ -8,13 +8,13 @@ export type InclusionState = 'on' | 'off' | 'partial'
 
 export interface IncludedTotals { size: number; est: number; files: number; bySize: Map<TreeNode, number> }
 
-export function computeIncluded(root: TreeNode, excluded: ReadonlySet<string>): IncludedTotals {
+export function computeIncluded(root: TreeNode, excluded: ReadonlySet<string>, estOf?: (n: TreeNode) => number): IncludedTotals {
   const bySize = new Map<TreeNode, number>()
   let files = 0
   let est = 0
   const walk = (n: TreeNode): number => {
     if (n.skipped || excluded.has(n.path)) return 0
-    if (!n.isDir) { files++; est += n.est; bySize.set(n, n.size); return n.size }
+    if (!n.isDir) { files++; est += estOf ? estOf(n) : n.est; bySize.set(n, n.size); return n.size }
     let sum = 0
     for (const c of n.children) sum += walk(c)
     bySize.set(n, sum)
@@ -68,4 +68,16 @@ export function isPathExcluded(path: string, excluded: ReadonlySet<string>): boo
   if (excluded.has('') || excluded.has(path)) return true
   for (let i = path.indexOf('/'); i >= 0; i = path.indexOf('/', i + 1)) if (excluded.has(path.slice(0, i))) return true
   return false
+}
+
+/** Every file node that will go into the zip, sorted by path. */
+export function listIncludedNodes(root: TreeNode, excluded: ReadonlySet<string>): TreeNode[] {
+  const out: TreeNode[] = []
+  const walk = (n: TreeNode) => {
+    if (n.skipped || excluded.has(n.path)) return
+    if (!n.isDir) out.push(n)
+    else n.children.forEach(walk)
+  }
+  walk(root)
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }

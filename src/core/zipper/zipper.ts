@@ -2,7 +2,12 @@ import { Zip, ZipDeflate, ZipPassThrough, type DeflateOptions } from 'fflate'
 import { isIncompressible } from '../size/estimate'
 
 /** Where file bytes come from. Browser and (later) Node CLI each provide one. */
-export interface OpenedFile { chunks: AsyncIterable<Uint8Array>; mtime?: number }
+export interface OpenedFile {
+  chunks: AsyncIterable<Uint8Array>
+  mtime?: number
+  /** Store the entry under a different path (an image re-encoded as .webp, say). */
+  outPath?: string
+}
 export interface ZipSource { open(path: string): Promise<OpenedFile> }
 
 export interface ZipExtra { path: string; data: Uint8Array }
@@ -62,7 +67,8 @@ export async function zipFiles(paths: readonly string[], source: ZipSource, opts
     try { opened = await source.open(path) }
     catch (e) { failed.push({ path, reason: reason(e) }); report(path); continue }   // nothing written for it
 
-    const entry = isIncompressible(path) ? new ZipPassThrough(prefix + path) : new ZipDeflate(prefix + path, { level })
+    const name = prefix + (opened.outPath ?? path)
+    const entry = isIncompressible(opened.outPath ?? path) ? new ZipPassThrough(name) : new ZipDeflate(name, { level })
     entry.mtime = zipDate(opened.mtime)
     zip.add(entry)
     try {
