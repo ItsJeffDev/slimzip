@@ -2,7 +2,7 @@
 
 Pack a software project into a small, AI-friendly zip. Everything runs in your browser. No file is uploaded anywhere.
 
-**Status: Phase 3 of 6** (scan, tree, presets, size meter, zip and download)
+**Status: Phase 4 of 6** (scan, tree, presets, size meter, zip, secrets scanner, PROJECT_MAP.md)
 
 ## Run it
 
@@ -39,6 +39,14 @@ npm run build    # type-check + production build
 - The result screen judges the **real** zip size against your limit (green, yellow or red) and shows original size, percent saved, files in the zip and files left out. "Back to review" discards the zip so you can exclude more.
 - Chromium re-opens files from the chosen folder at zip time; Firefox and Safari keep `File` references captured during the scan.
 
+## Phase 4 additions
+
+- **Secrets scanner** (runs in a Web Worker, read-only). It flags `.env` files, SSH keys, keystores and credential files by name, and looks inside text files for AWS, GitHub, Slack, Stripe, Google and `sk-` keys, JWTs, private key blocks, database connection strings, passwords inside URLs, secret-looking assignments (name plus entropy) and high-entropy strings. Placeholders (`your-key-here`, `${VAR}`, `process.env.X`), git hashes and npm integrity strings are ignored.
+- **Masked everywhere.** Findings keep only a masked preview such as `AKI•••• (20 chars)`; the full value is never stored in state or shown.
+- **Per-file decision**: Remove file, Redact values (`***REDACTED***`) or Keep as is, plus "Redact all" / "Remove all". Defaults are protective: `.env` and key files are removed, other files get their values redacted. `.env` redaction keeps the variable names. Redaction happens on the fly while zipping; your files are never written to.
+- Re-including a folder triggers a scan of the newly included files, and the zip waits for the scan to finish, so unchecked files cannot slip in.
+- **PROJECT_MAP.md** is added to the zip (toggle on the review screen): overview, tech stack, notable libraries, package.json / composer.json scripts and dependencies, entry points, a depth-limited structure of what is in the zip, a table of everything left out and why, and a list of redacted or removed files. The map is itself passed through redaction. If the project already has a `PROJECT_MAP.md`, the generated one is named `PROJECT_MAP.slimzip.md`.
+
 ## Architecture
 
 ```
@@ -49,9 +57,11 @@ src/
     size/estimate.ts    compressed-size estimator
     limits.ts           limit config and meter state
     scanner/            handleScanner (FS Access API), fileListScanner (fallback)
+    secrets/            detectors, entropy, file rules, scan + redact, redactingSource
+    projectMap.ts       PROJECT_MAP.md generator
     zipper/             zipFiles (streaming, source-agnostic), browser sources
     tree/               buildTree, selection (exclude-set model), flatten (virtual rows), topFiles
-  workers/              scan.worker.ts, zip.worker.ts
+  workers/              scan, zip and secrets workers
   services/             browser glue: folderInput, dropReader, scanClient
   stores/project.ts     Pinia store (shallowRef for large structures)
   components/           StepHeader, DropZone, FileTree, SummaryPanel, TopFiles, ...
@@ -65,7 +75,7 @@ Selection is stored as a set of excluded paths. A node is out of the zip if it o
 1. Phase 1: scaffold, scan, tree (done)
 2. Phase 2: presets, exclusions, size meter and limit selector (done)
 3. Phase 3: zipping in a worker and download (done)
-4. Phase 4: secret scanner, PROJECT_MAP.md
+4. Phase 4: secret scanner, PROJECT_MAP.md (done)
 5. Phase 5: auto-fit, image compression, split mode
 6. Phase 6: profiles, report, polish, tests
 7. Later: CLI (`npx slimzip`), VS Code extension, GitHub Action

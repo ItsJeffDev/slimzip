@@ -52,6 +52,12 @@ function download() {
       <div><dt class="text-xs text-muted">Files left out</dt><dd class="font-mono tabular-nums">{{ approx }}{{ r.filesRemoved.toLocaleString() }}</dd></div>
     </dl>
 
+    <ul class="mt-4 space-y-1 text-sm text-muted">
+      <li v-if="r.map">Includes <span class="font-mono text-ink">{{ r.map }}</span> describing the structure and what was left out.</li>
+      <li v-if="r.redacted">Secret values were redacted in {{ r.redacted }} file{{ r.redacted > 1 ? 's' : '' }}.</li>
+      <li v-if="r.removedSecrets">{{ r.removedSecrets }} file{{ r.removedSecrets > 1 ? 's' : '' }} left out because they looked like secrets.</li>
+    </ul>
+
     <div v-if="r.failed.length" class="mt-5 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn" role="alert">
       {{ r.failed.length }} file{{ r.failed.length > 1 ? 's' : '' }} could not be read and
       {{ r.failed.length > 1 ? 'are' : 'is' }} not complete in the zip.
