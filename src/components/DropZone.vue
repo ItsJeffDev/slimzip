@@ -28,14 +28,14 @@ const onInput = (e: Event) => {
     </svg>
     <h2 class="mt-5 text-lg font-semibold sm:text-xl">Drop your project folder here</h2>
     <p class="mx-auto mt-2 max-w-md text-sm text-muted">
-      We list what is in it and show what takes up the space. node_modules and .git are skipped without being opened.
+      Files are scanned locally. node_modules and .git are skipped.
+    </p>
+    <p class="mt-2 text-sm text-muted">
+      Estimated scan: <span class="font-medium text-accent">0.1s - 5s</span>
     </p>
     <button type="button" class="mt-6 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-surface hover:opacity-90" @click="choose">
       Choose folder
     </button>
     <input ref="input" type="file" class="sr-only" tabindex="-1" aria-label="Choose a project folder" webkitdirectory @change="onInput" />
-    <p v-if="!hasDirectoryPicker()" class="mt-4 text-xs text-muted">
-      This browser reads folders through the file picker. Chrome, Edge and Brave scan large projects faster.
-    </p>
   </div>
 </template>

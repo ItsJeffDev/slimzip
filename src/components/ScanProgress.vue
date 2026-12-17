@@ -10,7 +10,7 @@ const rows = [[0, 38, 12], [0, 52, 10], [1, 30, 14], [1, 44, 9], [1, 36, 11], [0
   <div class="mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-surface" role="status" aria-live="polite">
     <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line p-4 sm:p-5">
       <div>
-        <p class="text-sm text-muted">Reading your folder</p>
+        <p class="text-sm text-muted">Please wait — estimated time: 0.1s - 5s</p>
         <p class="font-mono text-3xl font-semibold tabular-nums sm:text-4xl">{{ store.progress.files.toLocaleString() }}<span class="ml-2 text-base font-normal text-muted">files</span></p>
       </div>
       <p class="font-mono text-sm tabular-nums text-muted">{{ formatBytes(store.progress.bytes) }} found</p>
