@@ -13,18 +13,25 @@ const childrenOf = (h: FileSystemDirectoryHandle) =>
 async function probeDirectory(root: FileSystemDirectoryHandle, path: string): Promise<SkippedDir> {
   let size = 0, files = 0, exact = true
   const stack = [root]
+  const pending: FileSystemFileHandle[] = []
   outer: while (stack.length) {
     const dir = stack.pop()!
     try {
       for await (const e of childrenOf(dir)) {
         if (e.kind === 'directory') stack.push(e as FileSystemDirectoryHandle)
         else {
-          if (files >= PROBE_BUDGET) { exact = false; break outer }
-          size += (await (e as FileSystemFileHandle).getFile()).size
-          files++
+          if (pending.length >= PROBE_BUDGET) { exact = false; break outer }
+          pending.push(e as FileSystemFileHandle)
         }
       }
     } catch { exact = false }
+  }
+  for (let i = 0; i < pending.length; i += BATCH) {
+    const results = await Promise.all(pending.slice(i, i + BATCH).map(async (handle) => {
+      try { return (await handle.getFile()).size }
+      catch { exact = false; return null }
+    }))
+    for (const result of results) if (result !== null) { size += result; files++ }
   }
   return { path, size, files, exact }
 }

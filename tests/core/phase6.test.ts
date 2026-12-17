@@ -30,6 +30,10 @@ describe('profiles', () => {
     const p = base()
     expect(parseProfile(serializeProfile(p))).toEqual(p)
   })
+  it('keeps an explicitly selected format from an imported profile', () => {
+    const p = base({ images: { ...DEFAULT_IMAGE_SETTINGS, format: 'webp' } })
+    expect(parseProfile(serializeProfile(p)).images.format).toBe('webp')
+  })
   it('rejects things that are not profiles, with a friendly message', () => {
     expect(() => parseProfile('not json')).toThrow(ProfileError)
     expect(() => parseProfile('{"hello":1}')).toThrow(/does not look like a SlimZip profile/)
@@ -45,7 +49,7 @@ describe('profiles', () => {
     expect(p.limit).toEqual({ mode: 'default', customMb: 0.1 })
     expect(p.groups).toEqual({ vue: true })
     expect(p.customRules).toEqual(['ok', 'a'.repeat(300)])
-    expect(p.images).toEqual({ mode: 'compress', quality: 0.95, maxDim: 200, format: 'webp' })
+    expect(p.images).toEqual({ mode: 'compress', quality: 0.95, maxDim: 200, format: 'auto' })
     expect(p.excludePaths).toHaveLength(5000)
     expect(p.splitMode).toBe(false)
   })

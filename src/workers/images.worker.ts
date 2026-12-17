@@ -1,4 +1,4 @@
-import { extOf, MIN_IMAGE_BYTES, outPathFor, readBytes, swapExt, targetSize, type ImageChange, type ImageSettings } from '../core'
+import { extOf, imageFormatFor, MIN_IMAGE_BYTES, outPathFor, readBytes, swapExt, targetSize, type ImageChange, type ImageSettings } from '../core'
 import { toZipSource, type SourceRef } from './types'
 
 export type ImageJob = { paths: string[]; source: SourceRef; settings: ImageSettings }
@@ -34,9 +34,9 @@ async function process(path: string, bytes: Uint8Array, s: ImageSettings): Promi
     }
 
     const { w, h } = s.mode === 'downscale' ? targetSize(bmp.width, bmp.height, s.maxDim) : { w: bmp.width, h: bmp.height }
-    let format = s.format
+    let format = imageFormatFor(path, s.format)
     let blob = await encode(bmp, w, h, MIME[format], s.quality, format === 'jpeg')
-    if (!blob && format === 'webp') { format = 'jpeg'; blob = await encode(bmp, w, h, MIME.jpeg, s.quality, true) }   // e.g. Safari cannot encode WebP
+    if (!blob && format === 'webp' && s.format !== 'auto') { format = 'jpeg'; blob = await encode(bmp, w, h, MIME.jpeg, s.quality, true) }   // e.g. Safari cannot encode WebP
     if (!blob || blob.size >= bytes.length * 0.95) return null                                                     // never make a file bigger
     return { ...base, outPath: outPathFor(path, format), newW: w, newH: h, newSize: blob.size, data: new Uint8Array(await blob.arrayBuffer()) }
   } finally { bmp.close() }

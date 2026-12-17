@@ -21,7 +21,7 @@ Add your own images to `docs/screenshots/` and link them here.
 - **Smart presets** auto-detected from file names: Vue, React, Next.js, Nuxt, Angular, Laravel, Django/Python, Flutter, Node/Express, Android, iOS, .NET, Go, Rust. Plus clutter and optional lock-file groups. Source and config are never matched.
 - **Target limit**: 25 MB, custom MB or no limit, with a live meter (green fits, yellow close, red too big), a before/now comparison and a token estimate with a context-window warning.
 - **Auto-fit** removes the lowest-value files first (media, binaries, images, data, tests, docs), lists everything it removed and can undo it. It never touches source code.
-- **Images**: compress by default (WebP/JPEG with quality slider), downscale, keep, or replace with a tiny placeholder. Original names and dimensions go into the project map.
+- **Images**: compress by default, downscale, keep, or replace with a tiny placeholder. Automatic format preserves each image's format and filename where possible; BMP may be converted to PNG when that saves space. WebP and JPEG are optional output formats. Changing format can rename files and may require updating code or config that refers to them. Processed image changes, original names and dimensions are recorded in `PROJECT_MAP.md`.
 - **Sensitive data**: `uploads/` folders, SQL files and local database files are excluded by default. Review before re-including them.
 - **Secrets scanner**: `.env`, key files, API keys, tokens, private keys, passwords and connection strings, using patterns plus entropy. Values are always masked. Remove the file, redact values (`***REDACTED***`) or keep it, per file; each proposed redaction needs approval before export.
 - **PROJECT_MAP.md** generated into the zip: structure, tech stack, scripts, dependencies, entry points, and a table of everything left out and why.
@@ -35,7 +35,7 @@ Add your own images to `docs/screenshots/` and link them here.
 
 ## Browser support
 
-Chrome, Edge and Brave use the File System Access API and scan large projects fastest. Firefox and Safari work through drag-and-drop or the folder picker (`webkitdirectory`). Image processing needs `OffscreenCanvas`; without it, choose "Keep" for images.
+Chrome, Edge and Brave use the File System Access API and scan large projects fastest. Firefox and Safari work through drag-and-drop or the folder picker (`webkitdirectory`). Image processing requires `OffscreenCanvas` and `createImageBitmap`; if either is unavailable, choose "Keep" for images.
 
 ## Setup
 

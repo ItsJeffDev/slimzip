@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { unzipSync } from 'fflate'
 import {
   buildTree, computeIncluded, domainOf, estimateImageBytes, generateProjectMap, imageNote, isProtected, listIncludedNodes,
-  MB, outPathFor, planAutoFit, planSplit, replacementSource, scanFileList, summarizeImages, swapExt, targetSize, valueOf, zipFiles,
+  imageFormatFor, MB, outPathFor, planAutoFit, planSplit, replacementSource, scanFileList, summarizeImages, swapExt, targetSize, valueOf, zipFiles,
   DEFAULT_IMAGE_SETTINGS, type ImageSettings, type ZipSource,
 } from '../../src/core'
 
@@ -101,6 +101,7 @@ describe('split mode', () => {
 describe('image planning', () => {
   it('compresses images by default', () => {
     expect(DEFAULT_IMAGE_SETTINGS.mode).toBe('compress')
+    expect(DEFAULT_IMAGE_SETTINGS.format).toBe('auto')
   })
 
   const S = (o: Partial<ImageSettings>): ImageSettings => ({ ...DEFAULT_IMAGE_SETTINGS, ...o })
@@ -125,6 +126,14 @@ describe('image planning', () => {
     expect(swapExt('img/a.b.png', 'webp')).toBe('img/a.b.webp')
     expect(swapExt('img.d/logo', 'webp')).toBe('img.d/logo.webp')
     expect(outPathFor('x/photo.PNG', 'jpeg')).toBe('x/photo.jpg')
+  })
+  it('auto-matches each image format and preserves its extension when possible', () => {
+    expect(imageFormatFor('x/photo.PNG', 'auto')).toBe('png')
+    expect(imageFormatFor('x/photo.jpeg', 'auto')).toBe('jpeg')
+    expect(imageFormatFor('x/photo.webp', 'auto')).toBe('webp')
+    expect(imageFormatFor('x/photo.bmp', 'auto')).toBe('png')
+    expect(outPathFor('x/photo.jpeg', 'auto')).toBe('x/photo.jpeg')
+    expect(outPathFor('x/photo.bmp', 'auto')).toBe('x/photo.png')
   })
   it('summarizes included images only', () => {
     const root = buildTree(scanFileList([

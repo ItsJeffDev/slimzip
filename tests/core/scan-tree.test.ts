@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTree, computeIncluded, flattenVisible, scanFileList, setIncluded, topFiles, isSkippedDir } from '../../src/core'
+import { buildTree, computeIncluded, flattenVisible, scanDirectoryHandle, scanFileList, setIncluded, topFiles, isSkippedDir } from '../../src/core'
 
 const sample = scanFileList([
   { path: 'app/package.json', size: 100 },
@@ -22,6 +22,41 @@ describe('scanFileList', () => {
     const r = scanFileList([{ path: 'p/venv', size: 1 }])
     expect(r.files).toHaveLength(1)
     expect(isSkippedDir('venv')).toBe(true)
+  })
+})
+
+describe('scanDirectoryHandle', () => {
+  it('measures skipped folder files in bounded parallel batches', async () => {
+    let active = 0
+    let peak = 0
+    const handles = Array.from({ length: 130 }, (_, i) => ({
+      name: `file-${i}.js`,
+      kind: 'file',
+      getFile: async () => {
+        active++
+        peak = Math.max(peak, active)
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        active--
+        return { size: 10 }
+      },
+    }))
+    const skippedDir = {
+      name: 'node_modules',
+      kind: 'directory',
+      async *values() { yield* handles },
+    } as unknown as FileSystemDirectoryHandle
+    const root = {
+      name: 'app',
+      kind: 'directory',
+      async *values() { yield skippedDir },
+    } as unknown as FileSystemDirectoryHandle
+
+    const result = await scanDirectoryHandle(root)
+
+    expect(result.files).toEqual([])
+    expect(result.skipped).toEqual([{ path: 'node_modules', size: 1300, files: 130, exact: true }])
+    expect(peak).toBeGreaterThan(1)
+    expect(peak).toBeLessThanOrEqual(64)
   })
 })
 

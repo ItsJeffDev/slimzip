@@ -4,8 +4,10 @@ import type { TreeNode } from '../tree/buildTree'
 import type { ZipSource } from '../zipper/zipper'
 
 export type ImageMode = 'keep' | 'compress' | 'downscale' | 'placeholder'
-export interface ImageSettings { mode: ImageMode; quality: number; maxDim: number; format: 'webp' | 'jpeg' }
-export const DEFAULT_IMAGE_SETTINGS: ImageSettings = { mode: 'compress', quality: 0.75, maxDim: 1600, format: 'webp' }
+export type ImageFormat = 'auto' | 'webp' | 'jpeg'
+export type EncodedImageFormat = 'webp' | 'jpeg' | 'png'
+export interface ImageSettings { mode: ImageMode; quality: number; maxDim: number; format: ImageFormat }
+export const DEFAULT_IMAGE_SETTINGS: ImageSettings = { mode: 'compress', quality: 0.75, maxDim: 1600, format: 'auto' }
 
 /** Images smaller than this are left alone: re-encoding them saves almost nothing. */
 export const MIN_IMAGE_BYTES = 20 * 1024
@@ -34,7 +36,20 @@ export function swapExt(path: string, ext: string): string {
   const dot = path.lastIndexOf('.')
   return (dot > slash + 1 ? path.slice(0, dot) : path) + '.' + ext
 }
-export const outPathFor = (path: string, format: ImageSettings['format']): string => swapExt(path, format === 'webp' ? 'webp' : 'jpg')
+export function imageFormatFor(path: string, format: ImageFormat): EncodedImageFormat {
+  if (format !== 'auto') return format
+  const ext = extOf(path)
+  if (ext === 'webp') return 'webp'
+  if (ext === 'jpg' || ext === 'jpeg') return 'jpeg'
+  return 'png'
+}
+
+export function outPathFor(path: string, format: ImageFormat | EncodedImageFormat): string {
+  const outputFormat = format === 'auto' ? imageFormatFor(path, format) : format
+  const inputFormat = imageFormatFor(path, 'auto')
+  if (outputFormat === inputFormat && extOf(path) !== 'bmp') return path
+  return swapExt(path, outputFormat === 'jpeg' ? 'jpg' : outputFormat)
+}
 
 export interface ImageSummary { count: number; bytes: number; estAfter: number; tiny: number }
 

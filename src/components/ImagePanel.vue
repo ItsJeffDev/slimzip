@@ -10,8 +10,8 @@ const hasImages = computed(() => (sum.value?.count ?? 0) > 0)
 
 const modes: { id: ImageMode; label: string; help: string }[] = [
   { id: 'keep', label: 'Keep', help: 'Images go in unchanged.' },
-  { id: 'compress', label: 'Compress', help: 'Re-encode at the same size to WebP or JPEG.' },
-  { id: 'downscale', label: 'Downscale', help: 'Shrink large images, then re-encode.' },
+  { id: 'compress', label: 'Compress', help: 'Re-encode at the same size using the selected format.' },
+  { id: 'downscale', label: 'Downscale', help: 'Shrink large images, then re-encode using the selected format.' },
   { id: 'placeholder', label: 'Placeholder', help: 'Swap each image for a tiny same-named file. Names and sizes are recorded in PROJECT_MAP.md.' },
 ]
 const help = computed(() => modes.find((m) => m.id === s.value.mode)!.help)
@@ -53,11 +53,17 @@ const dims = [800, 1280, 1600, 1920, 2560]
           <label class="flex-1">
             <span class="text-muted">Format</span>
             <select v-model="s.format" class="mt-1 w-full rounded border border-line bg-bg px-2 py-1.5">
+              <option value="auto">Auto (match source)</option>
               <option value="webp">WebP (smaller)</option><option value="jpeg">JPEG (universal)</option>
             </select>
           </label>
         </div>
-        <p class="text-muted">Re-encoded files get a new extension. Each change is listed in PROJECT_MAP.md. Images under {{ formatBytes(MIN_IMAGE_BYTES, 0) }} and anything that would grow are left alone.</p>
+        <p v-if="s.format !== 'auto'" class="rounded border border-warn/30 bg-warn/10 p-2 text-warn" role="status">
+          Changing the format can change image filenames and extensions. Code or config that refers to the old filename may need updating. Each change is listed in PROJECT_MAP.md.
+        </p>
+        <p class="text-muted">
+          Auto keeps each image's format and filename when possible (BMP is converted to PNG when it saves space). Quality affects JPEG/WebP; PNG stays lossless. Images under {{ formatBytes(MIN_IMAGE_BYTES, 0) }} and anything that would grow are left alone.
+        </p>
       </div>
     </template>
   </section>

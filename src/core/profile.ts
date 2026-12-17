@@ -60,7 +60,7 @@ export function parseProfile(text: string): Profile {
       mode: oneOf(img.mode, ['keep', 'compress', 'downscale', 'placeholder'] as const, d.mode),
       quality: num(img.quality, 0.4, 0.95, d.quality),
       maxDim: num(img.maxDim, 200, 8000, d.maxDim),
-      format: oneOf(img.format, ['webp', 'jpeg'] as const, d.format),
+      format: oneOf(img.format, ['auto', 'webp', 'jpeg'] as const, d.format),
     },
     includeMap: raw.includeMap !== false,
     splitMode: raw.splitMode === true,
