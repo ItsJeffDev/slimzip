@@ -108,7 +108,9 @@ describe('image planning', () => {
   it('estimates sizes per mode and never grows a file', () => {
     expect(estimateImageBytes('a.png', 4 * MB, S({ mode: 'keep' }))).toBe(4 * MB)
     const compress = estimateImageBytes('a.png', 4 * MB, S({ mode: 'compress', quality: 0.75 }))
-    expect(compress).toBeLessThan(4 * MB)
+    expect(compress).toBe(4 * MB)
+    expect(estimateImageBytes('a.png', 4 * MB, S({ mode: 'compress', format: 'webp' }))).toBeLessThan(4 * MB)
+    expect(estimateImageBytes('a.jpg', 4 * MB, S({ mode: 'compress', quality: 0.75 }))).toBeLessThan(4 * MB)
     expect(estimateImageBytes('a.png', 4 * MB, S({ mode: 'downscale', maxDim: 800 }))).toBeLessThan(compress)
     expect(estimateImageBytes('a.png', 4 * MB, S({ mode: 'placeholder' }))).toBeLessThan(1000)
     expect(estimateImageBytes('a.png', 30_000, S({ mode: 'compress', quality: 0.95 }))).toBeLessThanOrEqual(30_000)

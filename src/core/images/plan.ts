@@ -20,7 +20,8 @@ export const isRaster = (path: string): boolean => RASTER.has(extOf(path))
 export function estimateImageBytes(path: string, size: number, s: ImageSettings): number {
   if (s.mode === 'keep' || !isRaster(path) || size < MIN_IMAGE_BYTES) return estimateCompressed(path, size)
   if (s.mode === 'placeholder') return PLACEHOLDER_BYTES
-  let est = size * (0.2 + 0.5 * s.quality)
+  const format = imageFormatFor(path, s.format)
+  let est = size * (format === 'png' ? 1 : 0.2 + 0.5 * s.quality)
   if (s.mode === 'downscale') est *= Math.min(1, Math.max(0.05, (s.maxDim / 2400) ** 2))
   return Math.max(1500, Math.min(size, Math.ceil(est)))
 }
