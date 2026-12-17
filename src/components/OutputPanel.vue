@@ -25,6 +25,9 @@ const sec = useSecretsStore()
               :title="!store.totals?.files ? 'Nothing is selected' : sec.status === 'scanning' ? 'Wait for the secrets check to finish' : !sec.redactionsApproved ? 'Approve each proposed redaction in Secrets check first' : ''"
               @click="store.createZip()">Create zip</button>
     </div>
+    <p v-if="sec.status === 'scanning' || !sec.redactionsApproved" class="rounded-md border border-warn/40 bg-warn/10 p-2 text-xs font-medium text-warn" role="status" aria-live="polite">
+      {{ sec.status === 'scanning' ? 'Wait for the Secrets check to finish.' : 'Check Secrets check and approve every proposed redaction before creating the zip.' }}
+    </p>
 
     <button type="button" class="w-full rounded-md border border-line px-3 py-2 text-xs text-muted hover:border-accent hover:text-ink disabled:opacity-50"
             :disabled="!store.totals?.files || store.exportStatus === 'working' || sec.status === 'scanning' || !sec.redactionsApproved"

@@ -40,6 +40,7 @@ const choose = (path: string, e: Event) => sec.setDecision(path, (e.target as HT
       <div class="mt-2 flex gap-2 text-xs">
         <button type="button" class="rounded border border-line px-2 py-1 text-muted hover:text-ink" @click="sec.setAll('redact')">Redact all</button>
         <button type="button" class="rounded border border-line px-2 py-1 text-muted hover:text-ink" @click="sec.setAll('remove')">Remove all</button>
+        <button type="button" class="rounded border border-line px-2 py-1 text-muted hover:text-ink" @click="sec.setAll('keep')">Keep all</button>
       </div>
 
       <ul class="mt-3 max-h-72 space-y-2 overflow-auto pr-1">
