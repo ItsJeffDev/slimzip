@@ -14,6 +14,7 @@ import { startImageJob } from '../services/imagesClient'
 import { toSourceRef } from '../services/sourceRef'
 import { toZipSource } from '../workers/types'
 import { startSingleFile } from '../services/singleFileClient'
+import { startTokenCount } from '../services/tokenClient'
 import { safeStorage, saveBlob } from '../services/download'
 import { friendlyError, type Source } from '../services/folderInput'
 import { useSecretsStore } from './secrets'
@@ -58,6 +59,11 @@ export const useProjectStore = defineStore('project', () => {
   const zipProgress = ref<ZipProgress>({ done: 0, total: 0, bytes: 0, current: '' })
   const zipResults = shallowRef<ZipResult[]>([])
   let activeJob: { cancel: () => void } | null = null
+  const tokenCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
+  const tokenCountStatus = ref<'idle' | 'working' | 'done' | 'error'>('idle')
+  const tokenCountError = ref('')
+  let tokenCountJob: { promise: Promise<ReadonlyMap<string, number>>; cancel: () => void } | null = null
+  let tokenCountGeneration = 0
 
   const includeMap = ref(true)
   const splitMode = ref(false)
@@ -86,7 +92,15 @@ export const useProjectStore = defineStore('project', () => {
   const rows = computed(() =>
     root.value ? flattenVisible(root.value, { expanded: expanded.value, excluded: excluded.value, query: query.value, sort: sort.value }) : [])
   const limitSize = computed(() => limitBytes(limit.value))
-  const tokens = computed(() => estimateTokens(totals.value?.textBytes ?? 0))
+  const tokensExact = computed(() => tokenCountStatus.value === 'done')
+  const tokens = computed(() => {
+    if (tokensExact.value && root.value) {
+      return listIncludedNodes(root.value, excluded.value)
+        .filter((n) => isTextPath(n.path))
+        .reduce((sum, n) => sum + (tokenCounts.value.get(n.path) ?? 0), 0)
+    }
+    return estimateTokens(totals.value?.textBytes ?? 0)
+  })
   // The meter compares the ESTIMATED zip size (after compression) with the limit.
   const meter = computed(() => meterState(totals.value?.est ?? 0, limitSize.value))
   const imageSummary = computed(() => (root.value ? summarizeImages(root.value, excluded.value, imageSettings.value) : null))
@@ -121,7 +135,44 @@ export const useProjectStore = defineStore('project', () => {
     useSecretsStore().begin(result.files.map((f) => f.path))   // flags .env/keys now, scans contents in the background
   }
 
+  function countProjectTokens(src: Source, files: ScannedFile[]) {
+    tokenCountJob?.cancel()
+    const generation = ++tokenCountGeneration
+    const paths = files.filter((f) => isTextPath(f.path)).map((f) => f.path)
+    tokenCounts.value = new Map()
+    tokenCountError.value = ''
+    tokenCountStatus.value = paths.length ? 'working' : 'done'
+    if (!paths.length) return
+
+    let run: ReturnType<typeof startTokenCount>
+    try {
+      run = startTokenCount(paths, toSourceRef(src, paths))
+    } catch (e) {
+      tokenCountStatus.value = 'error'
+      tokenCountError.value = e instanceof Error ? e.message : String(e)
+      return
+    }
+    tokenCountJob = run
+    void run.promise.then((counts) => {
+      if (generation !== tokenCountGeneration) return
+      tokenCounts.value = counts
+      tokenCountStatus.value = 'done'
+    }).catch((e: unknown) => {
+      if (generation !== tokenCountGeneration) return
+      tokenCountStatus.value = 'error'
+      tokenCountError.value = e instanceof Error ? e.message : String(e)
+    }).finally(() => {
+      if (generation === tokenCountGeneration) tokenCountJob = null
+    })
+  }
+
   async function scan(src: Source) {
+    tokenCountGeneration++
+    tokenCountJob?.cancel()
+    tokenCountJob = null
+    tokenCounts.value = new Map()
+    tokenCountStatus.value = 'idle'
+    tokenCountError.value = ''
     source.value = src
     zipStatus.value = 'idle'; zipResults.value = []
     error.value = null
@@ -133,6 +184,7 @@ export const useProjectStore = defineStore('project', () => {
         : src.result
       if (!result.files.length && !result.skipped.length) throw new Error('That folder is empty.')
       ingest(result)
+      countProjectTokens(src, result.files)
     } catch (e) {
       status.value = 'idle'
       if ((e as Error).name !== 'AbortError') error.value = friendlyError(e)
@@ -431,6 +483,9 @@ export const useProjectStore = defineStore('project', () => {
   function backToReview() { zipStatus.value = 'idle'; zipResults.value = []; zipReport.value = null }
 
   function reset() {
+    tokenCountGeneration++
+    tokenCountJob?.cancel(); tokenCountJob = null
+    tokenCountStatus.value = 'idle'; tokenCounts.value = new Map(); tokenCountError.value = ''
     cancelZip(); zipResults.value = []; zipReport.value = null; source.value = null; exportStatus.value = 'idle'
     useSecretsStore().reset()
     status.value = 'idle'; root.value = null; biggest.value = []; groups.value = []; autoFit.value = null; error.value = null
@@ -458,7 +513,7 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     status, error, progress, warnings, root, source, biggest, excluded, expanded, includeMap, splitMode, imageSettings, autoFit,
-    query, sort, groups, limit, totals, tokens, customRulesText, zipReport, zipCompare, zipHistory, exportStatus, exportMessage,
+    query, sort, groups, limit, totals, tokens, tokensExact, tokenCountError, customRulesText, zipReport, zipCompare, zipHistory, exportStatus, exportMessage,
     setCustomRules, readProjectGitignore, snapshotProfile, applyProfile, exportSingleFile, rows, skippedDirs, limitSize, meter, reasons, imageSummary,
     setGroupActive, runAutoFit, undoAutoFit,
     zipStatus, zipStage, zipProgress, zipResults, createZip, cancelZip, backToReview, scan, reset, toggleExpanded, toggleIncluded,

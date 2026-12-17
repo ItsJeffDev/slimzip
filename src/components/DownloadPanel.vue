@@ -132,7 +132,7 @@ async function copySummary() {
     <div v-if="report" class="mt-6 rounded-lg border border-line bg-bg/50 p-4">
       <div class="flex items-baseline justify-between gap-3">
         <h3 class="text-sm font-semibold">Before and after</h3>
-        <p class="font-mono text-2xl font-semibold tabular-nums text-accent">−{{ Math.round(report.savedPct) }}%</p>
+        <p class="font-mono text-2xl font-semibold tabular-nums text-accent">−{{ report.savedPct.toFixed(2) }}%</p>
       </div>
       <div class="mt-3 space-y-2 text-xs">
         <div>
@@ -178,7 +178,7 @@ async function copySummary() {
     <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
       <div><dt class="text-xs text-muted">Files in zip</dt><dd class="font-mono tabular-nums">{{ totalFiles.toLocaleString() }}</dd></div>
       <div><dt class="text-xs text-muted">Files left out</dt><dd class="font-mono tabular-nums">{{ approx }}{{ first.filesRemoved.toLocaleString() }}</dd></div>
-      <div><dt class="text-xs text-muted">Saved</dt><dd class="font-mono tabular-nums">{{ formatPercent(Math.max(0, first.originalSize - totalSize), first.originalSize) }}</dd></div>
+      <div><dt class="text-xs text-muted">Saved</dt><dd class="font-mono tabular-nums">{{ formatPercent(Math.max(0, first.originalSize - totalSize), first.originalSize, 2) }}</dd></div>
     </dl>
 
     <ul class="mt-4 space-y-1 text-sm text-muted">

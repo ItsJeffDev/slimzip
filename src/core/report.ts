@@ -47,7 +47,7 @@ export function buildReport(i: ReportInput, maxCats = 5): Report {
 export function summaryText(r: Report, name?: string): string {
   const pre = r.originalApprox ? 'over ' : ''
   const lines = [
-    `${name ? name + ': ' : ''}${pre}${formatBytes(r.originalSize)} -> ${formatBytes(r.finalSize)} (${Math.round(r.savedPct)}% smaller)`,
+    `${name ? name + ': ' : ''}${pre}${formatBytes(r.originalSize)} -> ${formatBytes(r.finalSize)} (${r.savedPct.toFixed(2)}% smaller)`,
     `${r.filesIn.toLocaleString()} files kept, ${r.filesOut.toLocaleString()} left out`,
   ]
   if (r.parts.length) lines.push('Biggest savings: ' + r.parts.slice(0, 3).map((p) => `${p.label} ${formatBytes(p.bytes)}`).join(', '))

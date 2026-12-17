@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildGroups, buildReport, buildTree, compareToPrevious, computeIncluded, contextLevel, effectiveExcluded, estimateTokens, fenceFor,
-  fileSection, formatTokens, isTextPath, langOf, loadHistory, loadProfiles, makeProfile, MB, parseGitignore, parseProfile, ProfileError,
+  fileSection, formatPercent, formatTokens, isTextPath, langOf, loadHistory, loadProfiles, makeProfile, MB, parseGitignore, parseProfile, ProfileError,
   recordHistory, saveProfiles, savingsBreakdown, scanFileList, serializeProfile, singleFileHeader, summaryText, updateCustomGroup,
   upsertProfile, DEFAULT_IMAGE_SETTINGS, limitBytes, type KeyValueStorage, type Profile,
 } from '../../src/core'
@@ -19,6 +19,9 @@ const base = (over: Partial<Profile> = {}): Profile => makeProfile({
 describe('limits', () => {
   it('the preset limit is 25 MB and the id carries no brand name', () => {
     expect(limitBytes({ mode: 'default', customMb: 1 })).toBe(25 * MB)
+  })
+  it('formats measured savings to the requested precision', () => {
+    expect(formatPercent(395 * MB - 4.1 * MB, 395 * MB, 2)).toBe('98.96%')
   })
 })
 
@@ -156,7 +159,7 @@ describe('report and history', () => {
   it('writes a shareable summary that omits the project name unless asked', () => {
     const r = buildReport({ originalSize: 2 * MB, originalApprox: true, finalSize: MB / 4, includedRaw: MB, imageSaved: 0, filesIn: 5, filesOut: 1200, categories: [{ label: 'Skipped folders', bytes: MB }] })
     const t = summaryText(r)
-    expect(t).toContain('over 2.0 MB -> 256 KB (88% smaller)')
+    expect(t).toContain('over 2.0 MB -> 256 KB (87.50% smaller)')
     expect(t).toContain('5 files kept, 1,200 left out')
     expect(t).toContain('Biggest savings: Skipped folders 1.0 MB')
     expect(t).not.toContain('secret-project')

@@ -20,7 +20,7 @@ export async function renderSummaryCard(r: Report, opts: { name?: string } = {})
 
   // headline
   g.textBaseline = 'alphabetic'
-  const pct = `${Math.round(r.savedPct)}%`
+  const pct = `${r.savedPct.toFixed(2)}%`
   g.fillStyle = '#7C8CFF'; g.font = font(800, 128); g.fillText(pct, 64, 270)
   const pctW = g.measureText(pct).width
   g.fillStyle = '#E8EAF2'; g.font = font(600, 44); g.fillText('smaller', 64 + pctW + 20, 270)
