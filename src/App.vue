@@ -51,17 +51,21 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
       <div v-else class="flex min-h-0 flex-1 flex-col gap-4">
         <SizeMeter />
         <div class="grid min-h-0 flex-1 gap-4 lg:h-[max(440px,calc(100vh-330px))] lg:grid-cols-[1fr_340px]">
-        <FileTree />
-        <aside class="flex flex-col gap-4 lg:overflow-auto" aria-label="Slimming options">
-          <OutputPanel class="lg:sticky lg:top-0 lg:z-10" @dry-run="dryRun = true" />
-          <PresetPanel />
-          <ImagePanel />
-          <AutoFitPanel />
-          <SecretsPanel />
-          <ProfilesPanel />
-          <SummaryPanel />
-          <TopFiles />
-        </aside>
+          <div class="flex min-h-0 flex-col gap-4">
+            <FileTree class="min-h-0" />
+            <div class="grid shrink-0 gap-4 sm:grid-cols-2">
+              <SummaryPanel />
+              <TopFiles />
+            </div>
+          </div>
+          <aside class="flex flex-col gap-4 lg:overflow-auto" aria-label="Slimming options">
+            <OutputPanel class="lg:sticky lg:top-0 lg:z-10" @dry-run="dryRun = true" />
+            <PresetPanel />
+            <ImagePanel />
+            <AutoFitPanel />
+            <SecretsPanel />
+            <ProfilesPanel />
+          </aside>
         </div>
       </div>
     </main>
