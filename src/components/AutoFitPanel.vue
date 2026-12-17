@@ -48,7 +48,7 @@ const total = computed(() => (a.value?.removed ?? []).reduce((s, r) => s + r.est
             </summary>
             <ul class="mt-1 space-y-0.5 pl-2 font-mono text-xs text-muted">
               <li v-for="f in g.files.slice(0, 40)" :key="f.path" class="flex justify-between gap-2">
-                <span class="truncate" :title="f.path">{{ f.path }}</span><span class="shrink-0 tabular-nums">{{ formatBytes(f.est) }}</span>
+                <span class="min-w-0 truncate" :title="f.path">{{ f.path }}</span><span class="shrink-0 tabular-nums">{{ formatBytes(f.est) }}</span>
               </li>
               <li v-if="g.files.length > 40">and {{ g.files.length - 40 }} more</li>
             </ul>

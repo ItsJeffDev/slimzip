@@ -8,15 +8,15 @@ const rows = [[0, 38, 12], [0, 52, 10], [1, 30, 14], [1, 44, 9], [1, 36, 11], [0
 
 <template>
   <div class="mx-auto w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-surface" role="status" aria-live="polite">
-    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line p-5">
+    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line p-4 sm:p-5">
       <div>
         <p class="text-sm text-muted">Reading your folder</p>
-        <p class="font-mono text-4xl font-semibold tabular-nums">{{ store.progress.files.toLocaleString() }}<span class="ml-2 text-base font-normal text-muted">files</span></p>
+        <p class="font-mono text-3xl font-semibold tabular-nums sm:text-4xl">{{ store.progress.files.toLocaleString() }}<span class="ml-2 text-base font-normal text-muted">files</span></p>
       </div>
       <p class="font-mono text-sm tabular-nums text-muted">{{ formatBytes(store.progress.bytes) }} found</p>
     </div>
 
-    <div class="relative p-5">
+    <div class="relative p-4 sm:p-5">
       <div class="space-y-2.5" aria-hidden="true">
         <div v-for="(r, i) in rows" :key="i" class="flex items-center gap-3" :style="{ paddingLeft: r[0] * 22 + 'px' }">
           <div class="skeleton h-4 w-4 shrink-0" :style="{ animationDelay: i * 90 + 'ms' }" />

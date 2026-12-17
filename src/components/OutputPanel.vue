@@ -15,10 +15,10 @@ const store = useProjectStore()
       <span>Add <span class="font-mono">PROJECT_MAP.md</span> so the AI knows the structure and what is missing</span>
     </label>
 
-    <div class="flex gap-2">
-      <button type="button" class="flex-1 rounded-md border border-line px-3 py-2.5 text-sm hover:border-accent disabled:opacity-50"
+    <div class="flex flex-col gap-2 sm:flex-row">
+      <button type="button" class="rounded-md border border-line px-3 py-2.5 text-sm hover:border-accent disabled:opacity-50 sm:flex-1"
               :disabled="!store.totals?.files" @click="$emit('dryRun')">Dry run</button>
-      <button type="button" class="flex-[2] rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
+      <button type="button" class="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50 sm:flex-[2]"
               :disabled="!store.totals?.files" :title="store.totals?.files ? '' : 'Nothing is selected'" @click="store.createZip()">Create zip</button>
     </div>
 

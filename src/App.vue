@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectStore } from './stores/project'
 import StepHeader from './components/StepHeader.vue'
@@ -30,9 +30,11 @@ const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.s
 
 watch(
   () => [store.status, store.zipStatus] as const,
-  () => {
+  async () => {
     const path = store.zipStatus !== 'idle' ? '/download' : store.status === 'ready' ? '/review' : '/upload'
-    if (router.currentRoute.value.path !== path) void router.replace(path)
+    if (router.currentRoute.value.path !== path) await router.replace(path)
+    await nextTick()
+    window.scrollTo(0, 0)
   },
   { immediate: true },
 )
@@ -40,11 +42,11 @@ watch(
 
 <template>
   <a href="#main" class="sr-only-focusable absolute left-3 top-3 z-50 rounded-md bg-accent px-3 py-2 text-sm text-surface">Skip to content</a>
-  <div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6">
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <img src="/icon.png" alt="" class="h-14 w-14 object-contain" aria-hidden="true" />
-        <h1 class="text-lg font-semibold tracking-tight">SlimZip</h1>
+  <div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <img src="/icon.png" alt="" class="h-10 w-10 object-contain sm:h-14 sm:w-14" aria-hidden="true" />
+        <h1 class="text-base font-semibold tracking-tight sm:text-lg">SlimZip</h1>
       </div>
       <StepHeader :current="step" />
       <div class="flex items-center gap-2"><PrivacyBadge class="hidden md:inline-flex" /><SoundToggle /><ThemeToggle /></div>

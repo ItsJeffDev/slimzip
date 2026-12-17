@@ -35,7 +35,7 @@ const modes: { id: LimitMode; label: string }[] = [
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="text-xs text-muted">Estimated zip size</p>
-        <p class="font-mono text-4xl font-semibold tabular-nums sm:text-5xl" :class="text">
+        <p class="font-mono text-3xl font-semibold tabular-nums sm:text-5xl" :class="text">
           {{ formatBytes(est) }}
           <span v-if="store.limitSize" class="text-lg font-normal text-muted">of {{ formatBytes(store.limitSize, 0) }}</span>
         </p>
