@@ -74,7 +74,7 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col rounded-lg border border-line bg-surface" aria-label="Project files">
+  <section class="flex min-h-0 max-h-[max(12rem,calc(100vh-16rem))] flex-1 flex-col rounded-lg border border-line bg-surface lg:max-h-none" aria-label="Project files">
     <div class="flex flex-wrap items-center gap-2 border-b border-line p-2.5">
       <input ref="search" v-model="store.query" type="search" placeholder="Search files and folders  ( / )"
              aria-label="Search files and folders"
@@ -86,7 +86,7 @@ function onKey(e: KeyboardEvent) {
       </div>
     </div>
 
-    <div ref="scroller" class="relative min-h-0 flex-1 overflow-auto" style="min-height: 360px" tabindex="0" role="tree"
+    <div ref="scroller" class="file-tree-scroller relative min-h-0 flex-1 overflow-y-auto" tabindex="0" role="tree"
          aria-label="File tree. Arrow keys move, space includes or excludes." :aria-activedescendant="`row-${active}`"
          @scroll.passive="scrollTop = ($event.target as HTMLElement).scrollTop" @keydown="onKey">
       <p v-if="!store.rows.length" class="p-6 text-center text-sm text-muted">No files match "{{ store.query }}".</p>
@@ -125,3 +125,19 @@ function onKey(e: KeyboardEvent) {
     </div>
   </section>
 </template>
+
+<style scoped>
+.file-tree-scroller {
+  scrollbar-color: rgb(var(--muted) / 0.55) transparent;
+  scrollbar-width: thin;
+}
+
+.file-tree-scroller::-webkit-scrollbar {
+  width: 8px;
+}
+
+.file-tree-scroller::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgb(var(--muted) / 0.55);
+}
+</style>

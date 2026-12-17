@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useProjectStore } from './stores/project'
 import StepHeader from './components/StepHeader.vue'
 import PrivacyBadge from './components/PrivacyBadge.vue'
@@ -22,9 +23,19 @@ import ZipProgress from './components/ZipProgress.vue'
 import DownloadPanel from './components/DownloadPanel.vue'
 
 const store = useProjectStore()
+const router = useRouter()
 const dryRun = ref(false)
 const createFromDialog = () => { dryRun.value = false; store.createZip() }
 const step = computed<1 | 2 | 3>(() => (store.zipStatus === 'done' ? 3 : store.status === 'ready' ? 2 : 1))
+
+watch(
+  () => [store.status, store.zipStatus] as const,
+  () => {
+    const path = store.zipStatus !== 'idle' ? '/download' : store.status === 'ready' ? '/review' : '/upload'
+    if (router.currentRoute.value.path !== path) void router.replace(path)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
