@@ -2,7 +2,7 @@
 
 Pack a software project into a small, AI-friendly zip so you can upload it to chats with file size limits (for example 25 MB).
 
-**Everything runs in your browser. No file is ever uploaded to a server.** There is no backend, no analytics and no network request after the page loads. The deployed site ships a strict Content-Security-Policy that forbids connections to other hosts.
+**Everything runs in your browser. Your files are never uploaded to a server.** There is no backend or analytics. The deployed site ships a strict Content-Security-Policy that forbids connections to other hosts.
 
 ## Screenshots
 
@@ -27,7 +27,7 @@ Add your own images to `docs/screenshots/` and link them here.
 - **PROJECT_MAP.md** generated into the zip: structure, tech stack, scripts, dependencies, entry points, and a table of everything left out and why.
 - **Split mode**: Part 1, Part 2... grouped by logical folders, each under the limit, each with its own map. Real sizes are checked and the split retried with more headroom if needed.
 - **Single-file export**: one markdown file with every text file under a path header, project map on top.
-- **Token estimate**: clearly labelled as an estimate (about 3.6 bytes per token).
+- **Token estimate**: Token counts use gpt-tokenizer and are approximate for non-OpenAI models.
 - **Profiles**: save and load custom rules per project (stored in this browser), export and import as `.slimzip.json`, and start from an existing `.gitignore`. Imported profiles are validated, and can never bring back a file removed as a secret.
 - **Dry run**: see exactly which files will be included, which get redacted or processed, before anything is zipped. Proposed redactions are individually reviewed in the Secrets check.
 - **Before/after report**: original vs final size, where the space went, a comparison with past sizes of the same project, and a shareable summary card (PNG) or text. The project name is only included if you tick the box.
@@ -85,8 +85,6 @@ SlimZip is a static site. Build command `npm run build`, output directory `dist`
 2. Framework preset: Vite, build command `npm run build`, output `dist`.
 3. Deploy. Headers come from `public/_headers`.
 
-After deploying, open the browser dev tools Network tab while slimming a project: you should see no requests leave the page.
-
 ## Roadmap
 
 - CLI: `npx slimzip` reusing `/core` (scanner, rules, secrets, zipper, map)
@@ -94,3 +92,7 @@ After deploying, open the browser dev tools Network tab while slimming a project
 - GitHub Action: build a slim archive on every release and attach it
 - Parse more manifests (`go.mod`, `Cargo.toml`, `pubspec.yaml`) for the project map
 - Negation support (`!pattern`) in custom rules and `.gitignore` import
+
+## License
+
+MIT. See [LICENSE](LICENSE).
