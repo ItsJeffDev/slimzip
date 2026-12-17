@@ -57,14 +57,31 @@ const choose = (path: string, e: Event) => sec.setDecision(path, (e.target as HT
             </select>
           </div>
           <details v-if="f.kind === 'content'" class="mt-1.5">
-            <summary class="cursor-pointer text-xs text-muted hover:text-ink">Where</summary>
-            <ul class="mt-1 space-y-0.5 font-mono text-xs text-muted">
-              <li v-for="(it, i) in f.items.slice(0, 8)" :key="i">line {{ it.line }}: {{ it.label }} <span class="text-ink">{{ it.preview }}</span></li>
-              <li v-if="f.items.length > 8">and {{ f.items.length - 8 }} more</li>
+            <summary class="cursor-pointer text-xs text-muted hover:text-ink">Review {{ f.items.length }} finding{{ f.items.length > 1 ? 's' : '' }}</summary>
+            <ul class="mt-1 space-y-1.5 font-mono text-xs text-muted">
+              <li v-for="(it, i) in f.items" :key="i" class="rounded border border-line p-2">
+                <label class="flex items-start gap-2">
+                  <input v-if="f.decision === 'redact'" type="checkbox" class="mt-0.5 h-3.5 w-3.5 accent-[rgb(var(--accent))]"
+                         :checked="sec.isRedactionApproved(f.path, it)" @change="sec.setRedactionApproval(f.path, it, ($event.target as HTMLInputElement).checked)" />
+                  <span>
+                    <span v-if="f.decision === 'redact'" class="block text-ink">{{ sec.isRedactionApproved(f.path, it) ? 'Approved' : 'Approve redaction' }}</span>
+                    line {{ it.line }}: {{ it.label }} <span class="text-ink">{{ it.preview }}</span>
+                  </span>
+                </label>
+              </li>
             </ul>
           </details>
+          <label v-if="f.kind === 'file' && f.decision === 'redact'" class="mt-2 flex items-start gap-2 text-xs text-muted">
+            <input type="checkbox" class="mt-0.5 h-3.5 w-3.5 accent-[rgb(var(--accent))]"
+                   :checked="sec.isRedactionApproved(f.path, f.items[0])"
+                   @change="sec.setRedactionApproval(f.path, f.items[0], ($event.target as HTMLInputElement).checked)" />
+            <span>Approve redacting values throughout this file</span>
+          </label>
         </li>
       </ul>
+      <p v-if="!sec.redactionsApproved" class="mt-2 text-xs font-medium text-warn">
+        Review and approve every proposed redaction before exporting.
+      </p>
     </template>
   </section>
 </template>

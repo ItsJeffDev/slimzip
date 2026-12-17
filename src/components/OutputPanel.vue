@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useProjectStore } from '../stores/project'
+import { useSecretsStore } from '../stores/secrets'
 defineEmits<{ dryRun: [] }>()
 const store = useProjectStore()
+const sec = useSecretsStore()
 </script>
 
 <template>
@@ -19,11 +21,15 @@ const store = useProjectStore()
       <button type="button" class="rounded-md border border-line px-3 py-2.5 text-sm hover:border-accent disabled:opacity-50 sm:flex-1"
               :disabled="!store.totals?.files" @click="$emit('dryRun')">Dry run</button>
       <button type="button" class="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50 sm:flex-[2]"
-              :disabled="!store.totals?.files" :title="store.totals?.files ? '' : 'Nothing is selected'" @click="store.createZip()">Create zip</button>
+              :disabled="!store.totals?.files || sec.status === 'scanning' || !sec.redactionsApproved"
+              :title="!store.totals?.files ? 'Nothing is selected' : sec.status === 'scanning' ? 'Wait for the secrets check to finish' : !sec.redactionsApproved ? 'Approve each proposed redaction in Secrets check first' : ''"
+              @click="store.createZip()">Create zip</button>
     </div>
 
     <button type="button" class="w-full rounded-md border border-line px-3 py-2 text-xs text-muted hover:border-accent hover:text-ink disabled:opacity-50"
-            :disabled="!store.totals?.files || store.exportStatus === 'working'" @click="store.exportSingleFile()">
+            :disabled="!store.totals?.files || store.exportStatus === 'working' || sec.status === 'scanning' || !sec.redactionsApproved"
+            :title="sec.status === 'scanning' ? 'Wait for the secrets check to finish' : !sec.redactionsApproved ? 'Approve each proposed redaction in Secrets check first' : ''"
+            @click="store.exportSingleFile()">
       {{ store.exportStatus === 'working' ? 'Exporting…' : 'Export everything as one .md file' }}
     </button>
     <p v-if="store.exportMessage && store.exportStatus !== 'idle'" class="text-xs text-muted" role="status">{{ store.exportMessage }}</p>

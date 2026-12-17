@@ -1,14 +1,14 @@
 import type { TreeNode } from '../tree/buildTree'
 import { createIndex } from './detect'
 import { applyRules } from './matcher'
-import { JUNK_PATTERNS, LOCK_PATTERNS, PRESETS } from './presets'
+import { JUNK_PATTERNS, LOCK_PATTERNS, PRESETS, PRIVATE_DATA_PATTERNS } from './presets'
 
 /** One switchable bundle of exclusion rules, already resolved against the project tree. */
 export interface RuleGroup {
   id: string
   name: string
   description: string
-  kind: 'preset' | 'junk' | 'locks' | 'custom'
+  kind: 'preset' | 'junk' | 'locks' | 'privacy' | 'custom'
   detected: boolean
   active: boolean
   patterns: string[]
@@ -23,6 +23,8 @@ export function buildGroups(root: TreeNode, filePaths: readonly string[]): RuleG
   return [
     make({ id: 'junk', name: 'Clutter', kind: 'junk', detected: true, active: true, patterns: JUNK_PATTERNS,
       description: 'OS files, logs, editor folders, coverage' }),
+    make({ id: 'privacy', name: 'Personal data & database files', kind: 'privacy', detected: true, active: true, patterns: PRIVATE_DATA_PATTERNS,
+      description: 'Uploads, SQL files and local database files (review before including)' }),
     make({ id: 'locks', name: 'Lock files', kind: 'locks', detected: true, active: true, patterns: LOCK_PATTERNS,
       description: 'package-lock.json, yarn.lock, composer.lock ...' }),
     ...PRESETS.map((p) => {

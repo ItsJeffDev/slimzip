@@ -99,6 +99,10 @@ describe('split mode', () => {
 })
 
 describe('image planning', () => {
+  it('compresses images by default', () => {
+    expect(DEFAULT_IMAGE_SETTINGS.mode).toBe('compress')
+  })
+
   const S = (o: Partial<ImageSettings>): ImageSettings => ({ ...DEFAULT_IMAGE_SETTINGS, ...o })
   it('estimates sizes per mode and never grows a file', () => {
     expect(estimateImageBytes('a.png', 4 * MB, S({ mode: 'keep' }))).toBe(4 * MB)

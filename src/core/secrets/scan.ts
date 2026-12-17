@@ -9,6 +9,9 @@ export interface Finding {
   label: string
   severity: Severity
   kind: 'content' | 'file'
+  /** Character offsets identify an individual finding without retaining its secret value. */
+  start?: number
+  end?: number
   /** Masked. The full secret is NEVER stored or shown. */
   preview: string
 }
@@ -44,7 +47,7 @@ export function scanText(path: string, text: string): Finding[] {
   const starts = lineStarts(text)
   return matches.map((m) => ({
     path, line: lineOf(starts, m.start), ruleId: m.ruleId, label: m.label, severity: m.severity, kind: 'content' as const,
-    preview: maskSecret(text.slice(m.start, m.end), m.ruleId),
+    start: m.start, end: m.end, preview: maskSecret(text.slice(m.start, m.end), m.ruleId),
   }))
 }
 

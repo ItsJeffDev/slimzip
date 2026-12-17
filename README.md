@@ -21,14 +21,15 @@ Add your own images to `docs/screenshots/` and link them here.
 - **Smart presets** auto-detected from file names: Vue, React, Next.js, Nuxt, Angular, Laravel, Django/Python, Flutter, Node/Express, Android, iOS, .NET, Go, Rust. Plus clutter and optional lock-file groups. Source and config are never matched.
 - **Target limit**: 25 MB, custom MB or no limit, with a live meter (green fits, yellow close, red too big), a before/now comparison and a token estimate with a context-window warning.
 - **Auto-fit** removes the lowest-value files first (media, binaries, images, data, tests, docs), lists everything it removed and can undo it. It never touches source code.
-- **Images**: keep, compress (WebP/JPEG with quality slider), downscale, or replace with a tiny placeholder. Original names and dimensions go into the project map.
-- **Secrets scanner**: `.env`, key files, API keys, tokens, private keys, passwords and connection strings, using patterns plus entropy. Values are always masked. Remove the file, redact values (`***REDACTED***`) or keep it, per file.
+- **Images**: compress by default (WebP/JPEG with quality slider), downscale, keep, or replace with a tiny placeholder. Original names and dimensions go into the project map.
+- **Sensitive data**: `uploads/` folders, SQL files and local database files are excluded by default. Review before re-including them.
+- **Secrets scanner**: `.env`, key files, API keys, tokens, private keys, passwords and connection strings, using patterns plus entropy. Values are always masked. Remove the file, redact values (`***REDACTED***`) or keep it, per file; each proposed redaction needs approval before export.
 - **PROJECT_MAP.md** generated into the zip: structure, tech stack, scripts, dependencies, entry points, and a table of everything left out and why.
 - **Split mode**: Part 1, Part 2... grouped by logical folders, each under the limit, each with its own map. Real sizes are checked and the split retried with more headroom if needed.
 - **Single-file export**: one markdown file with every text file under a path header, project map on top.
 - **Token estimate**: clearly labelled as an estimate (about 3.6 bytes per token).
 - **Profiles**: save and load custom rules per project (stored in this browser), export and import as `.slimzip.json`, and start from an existing `.gitignore`. Imported profiles are validated, and can never bring back a file removed as a secret.
-- **Dry run**: see exactly which files will be included, which get redacted or processed, before anything is zipped.
+- **Dry run**: see exactly which files will be included, which get redacted or processed, before anything is zipped. Proposed redactions are individually reviewed in the Secrets check.
 - **Before/after report**: original vs final size, where the space went, a comparison with past sizes of the same project, and a shareable summary card (PNG) or text. The project name is only included if you tick the box.
 - **Polish**: dark and light mode, skeleton and squeeze loading animations, a completion moment with a soft chime you can mute, reduced-motion support, skip link, ARIA labels and focus handling.
 

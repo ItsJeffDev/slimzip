@@ -177,6 +177,10 @@ export const useProjectStore = defineStore('project', () => {
     const r = root.value, src = source.value
     if (!r || !src || !totals.value?.files) return
     const sec = useSecretsStore()
+    if (!sec.redactionsApproved) {
+      error.value = 'Review and approve each proposed redaction in Secrets check before creating an export.'
+      return
+    }
     error.value = null
     zipStatus.value = 'working'
     const live = () => zipStatus.value === 'working'
@@ -190,6 +194,11 @@ export const useProjectStore = defineStore('project', () => {
         return
       }
       if (!live()) return
+      if (!sec.redactionsApproved) {
+        zipStatus.value = 'idle'
+        error.value = 'Review and approve each proposed redaction in Secrets check before creating an export.'
+        return
+      }
 
       const nodes = listIncludedNodes(r, excluded.value)
       const paths = nodes.map((n) => n.path)
@@ -368,7 +377,10 @@ export const useProjectStore = defineStore('project', () => {
     walk(r)
     for (const x of p.excludePaths) if (known.has(x)) ex.add(x)
     // A shared profile must never quietly bring back a file that was removed as a secret.
-    const protectedPaths = new Set(sec.removedPaths())
+    const protectedPaths = new Set([
+      ...sec.removedPaths(),
+      ...(gs.find((g) => g.id === 'privacy' && g.active)?.paths ?? []),
+    ])
     for (const x of p.includePaths) if (known.has(x) && !protectedPaths.has(x)) ex.delete(x)
     groups.value = gs; excluded.value = ex
     customRulesText.value = p.customRules.join('\n')
@@ -383,9 +395,18 @@ export const useProjectStore = defineStore('project', () => {
     const r = root.value, src = source.value
     if (!r || !src || !totals.value?.files || exportStatus.value === 'working' || zipStatus.value === 'working') return
     const sec = useSecretsStore()
+    if (!sec.redactionsApproved) {
+      error.value = 'Review and approve each proposed redaction in Secrets check before creating an export.'
+      return
+    }
     error.value = null; exportStatus.value = 'working'; exportMessage.value = 'Checking for secrets…'
     try {
       if (!(await sec.ensureScan())) { error.value = 'The secrets check could not finish, so nothing was exported.'; exportStatus.value = 'idle'; return }
+      if (!sec.redactionsApproved) {
+        error.value = 'Review and approve each proposed redaction in Secrets check before creating an export.'
+        exportStatus.value = 'idle'
+        return
+      }
       const nodes = listIncludedNodes(r, excluded.value)
       const inZip = new Set(nodes.map((n) => n.path))
       const textPaths = nodes.filter((n) => isTextPath(n.path)).map((n) => n.path)

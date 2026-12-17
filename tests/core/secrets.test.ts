@@ -49,6 +49,7 @@ describe('detectors: false positives stay quiet', () => {
   it.each([
     'password: "your-password-here"', 'const password = process.env.DB_PASSWORD', 'token = "${GITHUB_TOKEN}"',
     'api_key: "<YOUR_API_KEY>"', 'password: "Password"', 'secret = config.secret.value', 'password: "xxxxxxxxxxxx"',
+    'showLoginPassword: !showLoginPassword', 'password: showLoginPassword', 'password: config.password',
     'const sha = "da39a3ee5e6b4b0d3255bfef95601890afd80709"',               // git hash
     'integrity: "sha512-Zm9v1WgQ0lH5nXz2aKq8y7Rb3TcPdYw4Ue6JhNsFi1Mo9Lk0Av"', // npm integrity
     'const label = "ThisIsJustAVeryLongCamelCaseIdentifierName"',

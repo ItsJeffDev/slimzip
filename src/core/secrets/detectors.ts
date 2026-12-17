@@ -27,7 +27,8 @@ interface Rule {
 const looksLikeSecret = (v: string): boolean =>
   v.length >= 8 && !isPlaceholder(v) &&
   !/[(){}[\]$<>]/.test(v) &&                     // code or template syntax, not a literal
-  !/^[a-z_]+(?:\.[a-z_]+)+$/i.test(v) &&          // config.password, process.env.X
+  !/^[!~+-]/.test(v) &&                           // unary expressions such as !showLoginPassword
+  !/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(v) && // identifiers and property access, not literal values
   shannonEntropy(v) >= 3.0
 
 const looksRandom = (v: string): boolean =>

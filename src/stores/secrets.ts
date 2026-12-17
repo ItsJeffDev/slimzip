@@ -30,6 +30,7 @@ export const useSecretsStore = defineStore('secrets', () => {
   const error = ref<string | null>(null)
   const findings = shallowRef<Finding[]>([])
   const decisions = shallowRef<ReadonlyMap<string, Decision>>(new Map())
+  const approvedRedactions = shallowRef<ReadonlySet<string>>(new Set())
 
   const scanned = new Set<string>()          // paths already read, so toggling folders only scans what is new
   let generation = 0
@@ -59,6 +60,7 @@ export const useSecretsStore = defineStore('secrets', () => {
     clearTimeout(timer)
     scanned.clear()
     findings.value = []; decisions.value = new Map()
+    approvedRedactions.value = new Set()
     status.value = 'idle'; error.value = null
   }
 
@@ -119,6 +121,24 @@ export const useSecretsStore = defineStore('secrets', () => {
     return out.sort((a, b) => Number(b.high) - Number(a.high) || a.path.localeCompare(b.path))
   })
 
+  const redactionKey = (path: string, item: Finding) => `${path}\0${item.start ?? 'file'}:${item.end ?? ''}`
+  const redactions = computed(() => flagged.value
+    .filter((f) => f.decision === 'redact' && f.redactable)
+    .flatMap((f) => f.items.map((item) => ({ path: f.path, item, key: redactionKey(f.path, item) }))))
+  const redactionsApproved = computed(() => redactions.value.every((r) => approvedRedactions.value.has(r.key)))
+
+  function isRedactionApproved(path: string, item: Finding) {
+    return approvedRedactions.value.has(redactionKey(path, item))
+  }
+
+  function setRedactionApproval(path: string, item: Finding, approved: boolean) {
+    const key = redactionKey(path, item)
+    const next = new Set(approvedRedactions.value)
+    if (approved) next.add(key)
+    else next.delete(key)
+    approvedRedactions.value = next
+  }
+
   function setDecision(path: string, d: Decision) {
     const prev = decisions.value.get(path)
     const map = new Map(decisions.value); map.set(path, d); decisions.value = map
@@ -147,5 +167,8 @@ export const useSecretsStore = defineStore('secrets', () => {
 
   const removedPaths = (): string[] => [...decisions.value].filter(([, d]) => d === 'remove').map(([p]) => p)
 
-  return { status, progress, error, findings, decisions, flagged, begin, reset, ensureScan, setDecision, setAll, syncWithSelection, redactPaths, removedPaths }
+  return {
+    status, progress, error, findings, decisions, flagged, redactions, redactionsApproved, begin, reset, ensureScan,
+    isRedactionApproved, setRedactionApproval, setDecision, setAll, syncWithSelection, redactPaths, removedPaths,
+  }
 })

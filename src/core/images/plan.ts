@@ -5,7 +5,7 @@ import type { ZipSource } from '../zipper/zipper'
 
 export type ImageMode = 'keep' | 'compress' | 'downscale' | 'placeholder'
 export interface ImageSettings { mode: ImageMode; quality: number; maxDim: number; format: 'webp' | 'jpeg' }
-export const DEFAULT_IMAGE_SETTINGS: ImageSettings = { mode: 'keep', quality: 0.75, maxDim: 1600, format: 'webp' }
+export const DEFAULT_IMAGE_SETTINGS: ImageSettings = { mode: 'compress', quality: 0.75, maxDim: 1600, format: 'webp' }
 
 /** Images smaller than this are left alone: re-encoding them saves almost nothing. */
 export const MIN_IMAGE_BYTES = 20 * 1024

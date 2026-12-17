@@ -80,6 +80,14 @@ describe('groups', () => {
     expect(active).toEqual(expect.arrayContaining(['junk', 'locks', 'laravel', 'node']))
     expect(effectiveExcluded(groups)).toEqual(new Set(['.DS_Store', 'package-lock.json', 'dist', 'vendor']))
   })
+  it('excludes uploads and database files by default while leaving source in', () => {
+    const root = buildTree(mk(['backend/uploads/users/profile.jpg', 'backups/prod.sql', 'data/cache.sqlite3', 'src/query.ts']))
+    const paths = ['backend/uploads/users/profile.jpg', 'backups/prod.sql', 'data/cache.sqlite3', 'src/query.ts']
+    const sensitive = buildGroups(root, paths).find((g) => g.id === 'privacy')!
+    expect(sensitive.active).toBe(true)
+    expect([...sensitive.paths].sort()).toEqual(['backend/uploads', 'backups/prod.sql', 'data/cache.sqlite3'])
+    expect(computeIncluded(root, effectiveExcluded(buildGroups(root, paths))).size).toBe(1000)
+  })
   it('keeps package.json and source in the zip', () => {
     const ex = effectiveExcluded(groups)
     expect(computeIncluded(root, ex).size).toBe(4000) // package.json, src/a.ts, artisan, composer.json

@@ -21,6 +21,11 @@ export const LOCK_PATTERNS = [
   'poetry.lock', 'Pipfile.lock', 'go.sum', 'Gemfile.lock', 'pubspec.lock', 'Podfile.lock', 'packages.lock.json',
 ]
 
+/** Uploads and database files can contain personal data rather than useful source. */
+export const PRIVATE_DATA_PATTERNS = [
+  'uploads/', '*.sql', '*.sql.gz', '*.dump', '*.dump.gz', '*.sqlite', '*.sqlite3', '*.db',
+]
+
 const hasNext = (ix: ProjectIndex) => ix.hasPrefix('next.config')
 const hasNuxt = (ix: ProjectIndex) => ix.hasPrefix('nuxt.config')
 

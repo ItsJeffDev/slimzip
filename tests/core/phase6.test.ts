@@ -42,7 +42,7 @@ describe('profiles', () => {
     expect(p.limit).toEqual({ mode: 'default', customMb: 0.1 })
     expect(p.groups).toEqual({ vue: true })
     expect(p.customRules).toEqual(['ok', 'a'.repeat(300)])
-    expect(p.images).toEqual({ mode: 'keep', quality: 0.95, maxDim: 200, format: 'webp' })
+    expect(p.images).toEqual({ mode: 'compress', quality: 0.95, maxDim: 200, format: 'webp' })
     expect(p.excludePaths).toHaveLength(5000)
     expect(p.splitMode).toBe(false)
   })
