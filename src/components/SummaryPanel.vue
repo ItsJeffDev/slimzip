@@ -36,7 +36,7 @@ const skippedTotal = computed(() => store.skippedDirs.reduce((s, n) => s + n.siz
       <h3 class="text-xs font-medium">Skipped without opening ({{ formatBytes(skippedTotal) }})</h3>
       <ul class="mt-2 space-y-1">
         <li v-for="d in store.skippedDirs.slice(0, 6)" :key="d.path" class="flex justify-between gap-2 font-mono text-xs">
-          <span class="truncate text-muted" :title="d.path">{{ d.path }}</span>
+          <span class="min-w-0 truncate text-muted" :title="d.path">{{ d.path }}</span>
           <span class="shrink-0 tabular-nums">{{ d.approx ? '≥ ' : '' }}{{ formatBytes(d.size) }}</span>
         </li>
       </ul>

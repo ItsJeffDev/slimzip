@@ -19,14 +19,14 @@ const onInput = (e: Event) => {
 </script>
 
 <template>
-  <div class="rounded-xl border-2 border-dashed p-10 text-center transition-colors sm:p-16"
+  <div class="rounded-xl border-2 border-dashed p-6 text-center transition-colors sm:p-16"
        :class="over ? 'border-accent bg-accent/5' : 'border-line bg-surface'"
        @dragover.prevent="over = true" @dragleave.prevent="over = false" @drop.prevent="onDrop">
     <svg viewBox="0 0 48 48" class="mx-auto h-12 w-12 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
       <path d="M6 14a3 3 0 0 1 3-3h9l4 5h17a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V14Z" />
       <path d="M24 33V22m0 0-4.5 4.5M24 22l4.5 4.5" stroke-linecap="round" />
     </svg>
-    <h2 class="mt-5 text-xl font-semibold">Drop your project folder here</h2>
+    <h2 class="mt-5 text-lg font-semibold sm:text-xl">Drop your project folder here</h2>
     <p class="mx-auto mt-2 max-w-md text-sm text-muted">
       We list what is in it and show what takes up the space. node_modules and .git are skipped without being opened.
     </p>

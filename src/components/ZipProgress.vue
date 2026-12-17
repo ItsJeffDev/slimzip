@@ -10,7 +10,7 @@ const pct = computed(() => (p.value.total ? Math.round((p.value.done / p.value.t
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-xl rounded-xl border border-line bg-surface p-8 text-center" role="status" aria-live="polite">
+  <div class="mx-auto w-full max-w-xl rounded-xl border border-line bg-surface p-4 text-center sm:p-8" role="status" aria-live="polite">
     <SqueezeAnimation :progress="pct" />
     <p class="mt-4 text-lg font-medium">{{ store.zipStage || 'Working…' }}</p>
     <p v-if="p.total" class="mt-1 font-mono text-sm tabular-nums text-muted">

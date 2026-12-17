@@ -12,7 +12,7 @@ const results = computed(() => store.zipResults)
 const multi = computed(() => results.value.length > 1)
 const first = computed(() => results.value[0])
 const report = computed(() => store.zipReport)
-const btn = ref<HTMLButtonElement | null>(null)
+const heading = ref<HTMLHeadingElement | null>(null)
 const shareName = ref(false)
 const shareNote = ref('')
 
@@ -63,7 +63,7 @@ const confetti = Array.from({ length: 14 }, (_, i) => {
   return { x: Math.cos(a) * (70 + (i % 3) * 22), y: Math.sin(a) * (60 + (i % 4) * 14) - 20, r: (i * 47) % 360, d: (i % 5) * 40, c: ['bg-accent', 'bg-ok', 'bg-warn'][i % 3] }
 })
 
-onMounted(() => { btn.value?.focus(); if (success.value) sound.playDone() })
+onMounted(() => { heading.value?.focus({ preventScroll: true }); if (success.value) sound.playDone() })
 
 const download = (r: ZipResult) => saveBlob(r.blob, r.name)
 // Browsers may ask permission for several downloads; a short gap keeps them from being dropped.
@@ -82,12 +82,12 @@ async function copySummary() {
 </script>
 
 <template>
-  <section v-if="first" class="mx-auto w-full max-w-2xl rounded-xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="done-h">
+  <section v-if="first" class="mx-auto w-full max-w-2xl rounded-xl border border-line bg-surface p-4 sm:p-8" aria-labelledby="done-h">
     <div class="flex items-center gap-4">
-      <div class="relative grid h-14 w-14 shrink-0 place-items-center">
+      <div class="relative grid h-12 w-12 shrink-0 place-items-center sm:h-14 sm:w-14">
         <span v-for="(c, i) in confetti" v-show="success" :key="i" class="absolute left-1/2 top-1/2 h-2 w-1 rounded-sm opacity-0" :class="c.c"
               :style="{ '--x': c.x + 'px', '--y': c.y + 'px', '--r': c.r + 'deg', animation: `confetti 0.9s ${c.d}ms ease-out forwards` }" aria-hidden="true" />
-        <svg viewBox="0 0 56 56" class="h-14 w-14" style="animation: pop 0.45s ease-out both" aria-hidden="true">
+        <svg viewBox="0 0 56 56" class="h-12 w-12 sm:h-14 sm:w-14" style="animation: pop 0.45s ease-out both" aria-hidden="true">
           <circle cx="28" cy="28" r="26" :class="success ? 'fill-ok/15 stroke-ok' : 'fill-warn/15 stroke-warn'" stroke-width="2" />
           <path v-if="success" d="m17 29 8 8 14-17" fill="none" class="stroke-ok" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
                 style="stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 0.5s 0.25s ease-out forwards" />
@@ -95,8 +95,8 @@ async function copySummary() {
         </svg>
       </div>
       <div>
-        <h2 id="done-h" class="text-sm text-muted">{{ multi ? `Your ${results.length} zips are ready` : 'Your zip is ready' }}</h2>
-        <p v-if="!multi" class="font-mono text-4xl font-semibold tabular-nums sm:text-5xl" :class="tone(first)">
+        <h2 id="done-h" ref="heading" tabindex="-1" class="text-sm text-muted">{{ multi ? `Your ${results.length} zips are ready` : 'Your zip is ready' }}</h2>
+        <p v-if="!multi" class="font-mono text-3xl font-semibold tabular-nums sm:text-5xl" :class="tone(first)">
           {{ formatBytes(first.size) }}<span v-if="store.limitSize" class="ml-2 text-lg font-normal text-muted">of {{ formatBytes(store.limitSize, 0) }}</span>
         </p>
         <p v-else class="font-mono text-3xl font-semibold tabular-nums" :class="anyOver ? 'text-bad' : 'text-ok'">
@@ -197,10 +197,10 @@ async function copySummary() {
     </div>
 
     <div class="mt-7 flex flex-wrap items-center gap-3">
-      <button ref="btn" type="button" class="rounded-md bg-accent px-6 py-2.5 text-sm font-medium text-surface hover:opacity-90" @click="multi ? downloadAll() : download(first)">
+      <button type="button" class="w-full rounded-md bg-accent px-6 py-2.5 text-sm font-medium text-surface hover:opacity-90 sm:w-auto" @click="multi ? downloadAll() : download(first)">
         {{ multi ? `Download all ${results.length} parts` : `Download ${first.name}` }}
       </button>
-      <button type="button" class="rounded-md border border-line px-4 py-2.5 text-sm text-muted hover:text-ink" @click="store.backToReview()">Back to review</button>
+      <button type="button" class="w-full rounded-md border border-line px-4 py-2.5 text-sm text-muted hover:text-ink sm:w-auto" @click="store.backToReview()">Back to review</button>
     </div>
     <p class="mt-4 text-xs text-muted">Built in {{ (results.reduce((s, r) => s + r.ms, 0) / 1000).toFixed(1) }} s on your device. Your original files were only read, never changed.</p>
   </section>
