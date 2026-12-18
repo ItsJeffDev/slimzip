@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectStore } from './stores/project'
+import { Analytics } from "@vercel/analytics/vue"
 import StepHeader from './components/StepHeader.vue'
 import PrivacyBadge from './components/PrivacyBadge.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
@@ -84,4 +85,5 @@ watch(
     </main>
     <DryRunDialog v-if="dryRun" @close="dryRun = false" @create="createFromDialog" />
   </div>
+  <Analytics />
 </template>
